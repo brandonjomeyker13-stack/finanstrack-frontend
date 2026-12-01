@@ -23,6 +23,8 @@ function clienteGoogle(): GoogleId | undefined {
 }
 
 let carga: Promise<void> | null = null;
+let iniciado = false;
+const alRecibir: { fn: (credential: string) => void } = { fn: () => undefined };
 
 function cargarGoogle(): Promise<void> {
   if (clienteGoogle()) return Promise.resolve();
@@ -59,26 +61,30 @@ export function EntradaGoogle({ crear = false }: { crear?: boolean }) {
         const nodo = caja.current;
         if (!vivo || !google || !nodo) return;
         nodo.replaceChildren();
-        google.initialize({
-          client_id: CLIENT_ID,
-          ux_mode: "popup",
-          auto_select: false,
-          callback: (respuesta) => {
-            if (!respuesta.credential) {
-              setError("Google no entregó la sesión.");
-              return;
-            }
-            setOcupado(true);
-            setError("");
-            void entrar
-              .current(respuesta.credential, crear)
-              .then(() => navegar("/"))
-              .catch((err: unknown) => {
-                setError(err instanceof ApiError ? err.message : "No pude entrar con Google.");
-              })
-              .finally(() => setOcupado(false));
-          },
-        });
+        alRecibir.fn = (credential) => {
+          if (!credential) {
+            setError("Google no entregó la sesión.");
+            return;
+          }
+          setOcupado(true);
+          setError("");
+          void entrar
+            .current(credential, crear)
+            .then(() => navegar("/"))
+            .catch((err: unknown) => {
+              setError(err instanceof ApiError ? err.message : "No pude entrar con Google.");
+            })
+            .finally(() => setOcupado(false));
+        };
+        if (!iniciado) {
+          google.initialize({
+            client_id: CLIENT_ID,
+            ux_mode: "popup",
+            auto_select: false,
+            callback: (respuesta) => alRecibir.fn(respuesta.credential ?? ""),
+          });
+          iniciado = true;
+        }
         google.renderButton(nodo, {
           type: "standard",
           theme: "outline",

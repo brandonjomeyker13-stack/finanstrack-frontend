@@ -52,7 +52,18 @@ export default {
     try {
       const handler = await getServerEntry();
       const response = await handler.fetch(request, env, ctx);
-      return await normalizeCatastrophicSsrResponse(response);
+      const normal = await normalizeCatastrophicSsrResponse(response);
+      // El botón de Google abre una ventana. Sin esto, el navegador bloquea
+      // el aviso de que la sesión volvió y el token llega mal.
+      const headers = new Headers(normal.headers);
+      if (!headers.has("Cross-Origin-Opener-Policy")) {
+        headers.set("Cross-Origin-Opener-Policy", "same-origin-allow-popups");
+      }
+      return new Response(normal.body, {
+        status: normal.status,
+        statusText: normal.statusText,
+        headers,
+      });
     } catch (error) {
       console.error(error);
       return new Response(renderErrorPage(), {
