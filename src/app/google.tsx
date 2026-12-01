@@ -110,7 +110,7 @@ export function EntradaGoogle({ crear = false }: { crear?: boolean }) {
             setError("Falta el Client ID de Google. Va en VITE_GOOGLE_CLIENT_ID y en GOOGLE_CLIENT_ID.")
           }
         >
-          Continuar con Google
+          {crear ? "Crear cuenta con Google" : "Iniciar sesión con Google"}
         </button>
       )}
       {ocupado && <p className="muted small">Abriendo tu cuenta…</p>}

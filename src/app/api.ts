@@ -3,6 +3,7 @@ export type Usuario = {
   nombre: string;
   email: string;
   onboarding_completo: boolean;
+  clave_propia: boolean;
 };
 
 export type Token = {

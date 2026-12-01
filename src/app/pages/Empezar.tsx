@@ -10,9 +10,15 @@ type Cierre = "semana" | "mes";
 type Situacion = "lo_espero" | "ya_llego" | "me_queda";
 
 export function Empezar() {
-  const { recargar } = useAuth();
+  const { usuario, recargar } = useAuth();
   const navegar = useNavigate();
+  const faltaClave = usuario?.clave_propia === false;
+  const pasoPago = faltaClave ? 1 : 0;
+  const pasoHoy = pasoPago + 1;
+  const pasoColchon = pasoHoy + 1;
   const [paso, setPaso] = useState(0);
+  const [nombreCuenta, setNombreCuenta] = useState(usuario?.nombre ?? "");
+  const [clave, setClave] = useState("");
   const [frecuencia, setFrecuencia] = useState<Frecuencia>("mensual");
   const [cierre, setCierre] = useState<Cierre>("mes");
   const [dia, setDia] = useState<number | null>(null);
@@ -26,7 +32,12 @@ export function Empezar() {
   const [ocupado, setOcupado] = useState(false);
 
   function validarPaso(): string {
-    if (paso === 0) {
+    if (faltaClave && paso === 0) {
+      if (!nombreCuenta.trim()) return "Dime cómo te llamas.";
+      if (clave.length < 8) return "La contraseña necesita al menos 8 caracteres.";
+      return "";
+    }
+    if (paso === pasoPago) {
       if (frecuencia === "por_dias") return "";
       if (monto <= 0) return "Dime cuánto te pagan.";
       if (!nombrePago.trim()) return "Ponle un nombre a ese pago.";
@@ -71,6 +82,22 @@ export function Empezar() {
     }
   }
 
+  async function guardarClave() {
+    setOcupado(true);
+    try {
+      await api("/api/v1/auth/clave", {
+        method: "POST",
+        body: JSON.stringify({ nombre: nombreCuenta.trim(), password: clave }),
+      });
+      await recargar();
+      setPaso(0);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "No pude guardar tu cuenta.");
+    } finally {
+      setOcupado(false);
+    }
+  }
+
   function seguir() {
     const mensaje = validarPaso();
     if (mensaje) {
@@ -78,14 +105,18 @@ export function Empezar() {
       return;
     }
     setError("");
-    if (paso < 2) setPaso(paso + 1);
+    if (faltaClave && paso === 0) {
+      void guardarClave();
+      return;
+    }
+    if (paso < pasoColchon) setPaso(paso + 1);
     else void terminar();
   }
 
   return (
     <Screen clase="tarjeta">
       <ol className="pasos">
-        {["Pago", "Hoy", "Colchón"].map((nombre, n) => (
+        {(faltaClave ? ["Cuenta", "Pago", "Hoy", "Colchón"] : ["Pago", "Hoy", "Colchón"]).map((nombre, n) => (
           <li key={nombre} className={n === paso ? "on" : n < paso ? "hecho" : ""}>
             <button type="button" disabled={n > paso} onClick={() => n < paso && setPaso(n)}>
               <span>{n + 1}</span>
@@ -95,7 +126,15 @@ export function Empezar() {
         ))}
       </ol>
       <div key={paso} className="paso-cuerpo">
-      {paso === 0 && (
+      {faltaClave && paso === 0 && (
+        <>
+          <h1>Tu cuenta ya está abierta</h1>
+          <p className="lead">Faltan tu nombre y una contraseña. Luego seguimos con el pago.</p>
+          <Campo etiqueta="Cómo te llamas" value={nombreCuenta} onChange={setNombreCuenta} />
+          <Campo etiqueta="Contraseña, mínimo 8" type="password" value={clave} onChange={setClave} />
+        </>
+      )}
+      {paso === pasoPago && (
         <>
           <h1>{frecuencia === "por_dias" ? "Te entra por días" : "Tu pago, fijo y en fecha"}</h1>
           <p className="lead">
@@ -164,14 +203,14 @@ export function Empezar() {
           )}
         </>
       )}
-      {paso === 1 && frecuencia === "por_dias" && (
+      {paso === pasoHoy && frecuencia === "por_dias" && (
         <>
           <h1>¿Cuánto te entró hoy?</h1>
           <p className="lead">Si todavía no te ha entrado nada, déjalo en cero. Mañana lo anotas en Movimientos.</p>
           <CampoDinero etiqueta="Lo de hoy" value={monto} onChange={setMonto} />
         </>
       )}
-      {paso === 1 && frecuencia !== "por_dias" && (
+      {paso === pasoHoy && frecuencia !== "por_dias" && (
         <>
           <h1>¿Ya está en tu cuenta?</h1>
           <p className="lead">Si ya gastaste una parte, no inventamos el sueldo entero.</p>
@@ -197,7 +236,7 @@ export function Empezar() {
           )}
         </>
       )}
-      {paso === 2 && (
+      {paso === pasoColchon && (
         <>
           <h1>¿Tienes un colchón?</h1>
           <p className="lead">Plata guardada para un golpe. Si no tienes, déjalo en cero y sigue.</p>
@@ -206,7 +245,7 @@ export function Empezar() {
       )}
       {error && <p className="error">{error}</p>}
       <Boton onClick={seguir} disabled={ocupado}>
-        {ocupado ? "Guardando…" : paso === 2 ? "Empezar" : "Seguir"}
+        {ocupado ? "Guardando…" : paso === pasoColchon ? "Empezar" : "Seguir"}
       </Boton>
       {paso > 0 && (
         <Boton variante="suave" onClick={() => setPaso(paso - 1)} disabled={ocupado}>
