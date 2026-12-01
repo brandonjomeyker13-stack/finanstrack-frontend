@@ -91,7 +91,7 @@ export function Movimientos() {
         <>
           <section className="ft-panel">
             <h2>Ingresos</h2>
-            {ingresos.length === 0 && <p className="vacio">Todavía no hay un pago en este periodo.</p>}
+            {ingresos.length === 0 && <p className="vacio">Todavía no hay ingresos en este periodo.</p>}
             {ingresos.map((ingreso) => (
               <div className="item" key={ingreso.id}>
                 <span className="ft-icono ingreso">
@@ -108,7 +108,7 @@ export function Movimientos() {
             ))}
             {!extra ? (
               <Boton variante="suave" onClick={() => setExtra(true)}>
-                Anotar otro ingreso
+                Anotar un ingreso
               </Boton>
             ) : (
               <>

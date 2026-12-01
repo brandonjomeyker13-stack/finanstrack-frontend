@@ -12,7 +12,7 @@ export function Ajustes() {
   const [error, setError] = useState("");
   const [ok, setOk] = useState("");
   const [saldo, setSaldo] = useState(0);
-  const [ancla, setAncla] = useState("");
+  const [cierre, setCierre] = useState<"semana" | "mes">("mes");
   const [confirmarBorrado, setConfirmarBorrado] = useState(false);
   const [borrando, setBorrando] = useState(false);
 
@@ -20,7 +20,7 @@ export function Ajustes() {
     api<Perfil>("/api/v1/perfil")
       .then((datos) => {
         setPerfil(datos);
-        setAncla(datos.ancla_de_pago || "");
+        setCierre(datos.frecuencia === "por_dias" && datos.dia_de_corte === 7 ? "semana" : "mes");
       })
       .catch((err) => setError(err instanceof ApiError ? err.message : "No pude abrir los ajustes."));
   }, []);
@@ -61,10 +61,11 @@ export function Ajustes() {
         method: "PUT",
         body: JSON.stringify({
           ...actual,
-          ancla_de_pago: actual.frecuencia === "catorcenal" ? ancla : null,
+          ancla_de_pago: actual.frecuencia === "catorcenal" ? actual.ancla_de_pago : null,
           segundo_dia_de_corte: actual.frecuencia === "quincenal" ? actual.segundo_dia_de_corte : null,
-          dia_de_corte:
-            actual.frecuencia === "catorcenal" && ancla ? Number(ancla.slice(8, 10)) : actual.dia_de_corte,
+          dia_de_corte: actual.frecuencia === "por_dias" ? (cierre === "semana" ? 7 : 1) : actual.dia_de_corte,
+          monto_pago: actual.frecuencia === "por_dias" ? 0 : actual.monto_pago,
+          nombre_pago: actual.frecuencia === "por_dias" ? "Lo que entra" : actual.nombre_pago,
         }),
       });
       setPerfil(guardado);
@@ -111,17 +112,20 @@ export function Ajustes() {
   return (
     <Screen conNav clase="ft-ajustes">
       <h1>Ajustes</h1>
-      <p className="lead">El pago, el día y cómo se reparte. Las bolsas tienen que sumar 100.</p>
+      <p className="lead">Cómo te entra la plata y cómo se reparte. Las bolsas tienen que sumar 100.</p>
 
       <div className="ft-ajustes-layout">
       <section className="ft-panel">
-      <h2>Tu pago</h2>
+      <h2>{perfil.frecuencia === "por_dias" ? "Cómo te entra" : "Tu pago"}</h2>
+      {perfil.frecuencia === "catorcenal" && (
+        <p className="detalle">Hoy estás en cada 14 días. Elige otro ritmo si quieres cambiarlo.</p>
+      )}
       <div className="chips">
         {(
           [
             ["mensual", "Cada mes"],
             ["quincenal", "Cada quincena"],
-            ["catorcenal", "Cada 14 días"],
+            ["por_dias", "Por días"],
           ] as const
         ).map(([id, texto]) => (
           <button
@@ -134,17 +138,39 @@ export function Ajustes() {
           </button>
         ))}
       </div>
-      <Campo etiqueta="Nombre del pago" value={perfil.nombre_pago} onChange={(v) => poner({ nombre_pago: v })} />
-      <CampoDinero etiqueta="Monto fijo" value={perfil.monto_pago} onChange={(v) => poner({ monto_pago: v })} />
-      {perfil.frecuencia === "catorcenal" ? (
-        <Calendario modo="fecha" etiqueta="Un día en que sí te pagaron" value={ancla} onChange={setAncla} />
-      ) : (
-        <Calendario
-          modo="dia"
-          etiqueta="Día de pago"
-          value={perfil.dia_de_corte}
-          onChange={(dia) => poner({ dia_de_corte: dia })}
-        />
+      {perfil.frecuencia === "por_dias" ? (
+        <>
+          <p className="detalle">Anota cada día lo que te entró, en Movimientos. No hay un sueldo fijo.</p>
+          <p className="rotulo">¿Cuándo cierra el periodo?</p>
+          <div className="chips">
+            {(
+              [
+                ["semana", "Cada semana"],
+                ["mes", "Cada mes"],
+              ] as const
+            ).map(([id, texto]) => (
+              <button
+                key={id}
+                type="button"
+                className={cierre === id ? "chip on" : "chip"}
+                onClick={() => setCierre(id)}
+              >
+                {texto}
+              </button>
+            ))}
+          </div>
+        </>
+      ) : perfil.frecuencia === "catorcenal" ? null : (
+        <>
+          <Campo etiqueta="Nombre del pago" value={perfil.nombre_pago} onChange={(v) => poner({ nombre_pago: v })} />
+          <CampoDinero etiqueta="Monto fijo" value={perfil.monto_pago} onChange={(v) => poner({ monto_pago: v })} />
+          <Calendario
+            modo="dia"
+            etiqueta="Día de pago"
+            value={perfil.dia_de_corte}
+            onChange={(dia) => poner({ dia_de_corte: dia })}
+          />
+        </>
       )}
       {perfil.frecuencia === "quincenal" && (
         <Calendario

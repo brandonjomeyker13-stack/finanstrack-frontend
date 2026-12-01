@@ -34,7 +34,7 @@ export function Registro() {
       <img className="ft-logo-entrada" src={logo} alt="Finanstrack" width={64} height={64} />
       <h1>Arma tu plata</h1>
       <p className="lead">Para quien cobra un monto fijo, en una fecha exacta. Sin voz y sin consejos de robot.</p>
-      <EntradaGoogle />
+      <EntradaGoogle crear />
       <form onSubmit={enviar}>
         <Campo etiqueta="Cómo te llamas" value={nombre} onChange={setNombre} />
         <Campo etiqueta="Correo" type="email" value={email} onChange={setEmail} />

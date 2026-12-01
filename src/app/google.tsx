@@ -41,7 +41,7 @@ function cargarGoogle(): Promise<void> {
   return carga;
 }
 
-export function EntradaGoogle() {
+export function EntradaGoogle({ crear = false }: { crear?: boolean }) {
   const { conGoogle } = useAuth();
   const navegar = useNavigate();
   const caja = useRef<HTMLDivElement>(null);
@@ -71,7 +71,7 @@ export function EntradaGoogle() {
             setOcupado(true);
             setError("");
             void entrar
-              .current(respuesta.credential)
+              .current(respuesta.credential, crear)
               .then(() => navegar("/"))
               .catch((err: unknown) => {
                 setError(err instanceof ApiError ? err.message : "No pude entrar con Google.");
@@ -83,7 +83,7 @@ export function EntradaGoogle() {
           type: "standard",
           theme: "outline",
           size: "large",
-          text: "continue_with",
+          text: crear ? "signup_with" : "signin_with",
           shape: "pill",
           width: Math.max(240, Math.min(nodo.offsetWidth, 400)),
           locale: "es",
@@ -96,7 +96,7 @@ export function EntradaGoogle() {
     return () => {
       vivo = false;
     };
-  }, [navegar]);
+  }, [crear, navegar]);
 
   return (
     <div className="google">

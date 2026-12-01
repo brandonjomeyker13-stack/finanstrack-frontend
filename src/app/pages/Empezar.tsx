@@ -5,7 +5,8 @@ import { useAuth } from "@/app/auth";
 import { Calendario } from "@/app/calendario";
 import { Boton, Campo, CampoDinero, Screen } from "@/app/ui";
 
-type Frecuencia = "mensual" | "quincenal" | "catorcenal";
+type Frecuencia = "mensual" | "quincenal" | "por_dias";
+type Cierre = "semana" | "mes";
 type Situacion = "lo_espero" | "ya_llego" | "me_queda";
 
 export function Empezar() {
@@ -13,9 +14,9 @@ export function Empezar() {
   const navegar = useNavigate();
   const [paso, setPaso] = useState(0);
   const [frecuencia, setFrecuencia] = useState<Frecuencia>("mensual");
+  const [cierre, setCierre] = useState<Cierre>("mes");
   const [dia, setDia] = useState<number | null>(null);
   const [segundo, setSegundo] = useState<number | null>(null);
-  const [ancla, setAncla] = useState("");
   const [monto, setMonto] = useState(0);
   const [nombrePago, setNombrePago] = useState("Sueldo");
   const [situacion, setSituacion] = useState<Situacion>("lo_espero");
@@ -26,12 +27,9 @@ export function Empezar() {
 
   function validarPaso(): string {
     if (paso === 0) {
+      if (frecuencia === "por_dias") return "";
       if (monto <= 0) return "Dime cuánto te pagan.";
       if (!nombrePago.trim()) return "Ponle un nombre a ese pago.";
-      if (frecuencia === "catorcenal") {
-        if (!ancla) return "¿Cuándo fue el último pago?";
-        return "";
-      }
       if (!dia) return "Elige el día en que te pagan.";
       if (frecuencia === "quincenal") {
         if (!segundo) return "Elige el día del segundo pago.";
@@ -47,19 +45,20 @@ export function Empezar() {
   async function terminar() {
     setError("");
     setOcupado(true);
-    const diaCorte = frecuencia === "catorcenal" ? Number(ancla.slice(8, 10)) : dia;
+    const porDias = frecuencia === "por_dias";
     try {
       await api("/api/v1/onboarding", {
         method: "POST",
         body: JSON.stringify({
           frecuencia,
-          dia_de_corte: diaCorte,
+          dia_de_corte: porDias ? (cierre === "semana" ? 7 : 1) : dia,
           segundo_dia_de_corte: frecuencia === "quincenal" ? segundo : null,
-          ancla_de_pago: frecuencia === "catorcenal" ? ancla : null,
-          monto_pago: monto,
-          nombre_pago: nombrePago.trim(),
-          situacion,
-          me_queda: situacion === "me_queda" ? meQueda : null,
+          ancla_de_pago: null,
+          monto_pago: porDias ? 0 : monto,
+          nombre_pago: porDias ? "Lo que entra" : nombrePago.trim(),
+          situacion: porDias ? "lo_espero" : situacion,
+          me_queda: !porDias && situacion === "me_queda" ? meQueda : null,
+          entrado_hoy: porDias ? monto : 0,
           colchon_inicial: colchon,
         }),
       });
@@ -98,17 +97,21 @@ export function Empezar() {
       <div key={paso} className="paso-cuerpo">
       {paso === 0 && (
         <>
-          <h1>Tu pago, fijo y en fecha</h1>
-          <p className="lead">Lo mismo, cada cierto tiempo exacto. Con eso armamos el periodo.</p>
+          <h1>{frecuencia === "por_dias" ? "Te entra por días" : "Tu pago, fijo y en fecha"}</h1>
+          <p className="lead">
+            {frecuencia === "por_dias"
+              ? "No hay un sueldo fijo. Anotas lo que te entra y se reparte en las mismas bolsas."
+              : "Lo mismo, cada cierto tiempo exacto. Con eso armamos el periodo."}
+          </p>
           <p className="rotulo" style={{ marginTop: 18 }}>
-            ¿Cada cuánto?
+            ¿Cada cuánto te entra?
           </p>
           <div className="chips">
             {(
               [
                 ["mensual", "Cada mes"],
                 ["quincenal", "Cada quincena"],
-                ["catorcenal", "Cada 14 días"],
+                ["por_dias", "Por días"],
               ] as const
             ).map(([id, texto]) => (
               <button
@@ -121,24 +124,54 @@ export function Empezar() {
               </button>
             ))}
           </div>
-          <Campo etiqueta="Cómo le dices a ese pago" value={nombrePago} onChange={setNombrePago} />
-          <CampoDinero etiqueta="Cuánto es, exacto" value={monto} onChange={setMonto} />
-          {frecuencia === "catorcenal" ? (
-            <Calendario modo="fecha" etiqueta="Día de tu último pago" value={ancla} onChange={setAncla} />
+          {frecuencia === "por_dias" ? (
+            <>
+              <p className="rotulo" style={{ marginTop: 18 }}>
+                ¿Cuándo cierra el periodo?
+              </p>
+              <div className="chips">
+                {(
+                  [
+                    ["semana", "Cada semana"],
+                    ["mes", "Cada mes"],
+                  ] as const
+                ).map(([id, texto]) => (
+                  <button
+                    key={id}
+                    type="button"
+                    className={cierre === id ? "chip on" : "chip"}
+                    onClick={() => setCierre(id)}
+                  >
+                    {texto}
+                  </button>
+                ))}
+              </div>
+            </>
           ) : (
-            <Calendario
-              modo="dia"
-              etiqueta={frecuencia === "quincenal" ? "Primer día" : "Día en que te pagan"}
-              value={dia}
-              onChange={setDia}
-            />
-          )}
-          {frecuencia === "quincenal" && (
-            <Calendario modo="dia" etiqueta="Segundo día" value={segundo} onChange={setSegundo} />
+            <>
+              <Campo etiqueta="Cómo le dices a ese pago" value={nombrePago} onChange={setNombrePago} />
+              <CampoDinero etiqueta="Cuánto es, exacto" value={monto} onChange={setMonto} />
+              <Calendario
+                modo="dia"
+                etiqueta={frecuencia === "quincenal" ? "Primer día" : "Día en que te pagan"}
+                value={dia}
+                onChange={setDia}
+              />
+              {frecuencia === "quincenal" && (
+                <Calendario modo="dia" etiqueta="Segundo día" value={segundo} onChange={setSegundo} />
+              )}
+            </>
           )}
         </>
       )}
-      {paso === 1 && (
+      {paso === 1 && frecuencia === "por_dias" && (
+        <>
+          <h1>¿Cuánto te entró hoy?</h1>
+          <p className="lead">Si todavía no te ha entrado nada, déjalo en cero. Mañana lo anotas en Movimientos.</p>
+          <CampoDinero etiqueta="Lo de hoy" value={monto} onChange={setMonto} />
+        </>
+      )}
+      {paso === 1 && frecuencia !== "por_dias" && (
         <>
           <h1>¿Ya está en tu cuenta?</h1>
           <p className="lead">Si ya gastaste una parte, no inventamos el sueldo entero.</p>

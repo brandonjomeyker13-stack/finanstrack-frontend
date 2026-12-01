@@ -220,7 +220,8 @@ export async function api<T>(path: string, options: RequestInit = {}, reintentar
     throw new ApiError("No hay conexión con el servidor.", 0);
   }
 
-  if (res.status === 401 && reintentar && !path.includes("/auth/login") && !path.includes("/auth/registro")) {
+  const esEntrada = path.includes("/auth/login") || path.includes("/auth/registro") || path.includes("/auth/google");
+  if (res.status === 401 && reintentar && !esEntrada) {
     const ok = await refrescar().catch(() => false);
     if (ok) return api<T>(path, options, false);
     borrarSesion();

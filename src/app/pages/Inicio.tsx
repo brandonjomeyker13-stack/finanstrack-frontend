@@ -10,6 +10,7 @@ const FRECUENCIA: Record<string, string> = {
   mensual: "cada mes",
   quincenal: "cada quincena",
   catorcenal: "cada 14 días",
+  por_dias: "por días",
 };
 
 function reparto(foto: Presupuesto): Bolsa[] {
@@ -119,7 +120,15 @@ export function Inicio() {
         </section>
       )}
 
-      {foto && espera && (
+      {foto && espera && foto.ciclo.frecuencia === "por_dias" && (
+        <section className="hero espera">
+          <p className="eyebrow">Todavía no entra plata</p>
+          <p className="sub">{foto.frase}</p>
+          <Boton onClick={() => navegar("/movimientos")}>Anotar lo que entró</Boton>
+        </section>
+      )}
+
+      {foto && espera && foto.ciclo.frecuencia !== "por_dias" && (
         <section className="hero espera">
           <p className="eyebrow">{foto.nombre_pago} por llegar</p>
           <p className="numero">{pesos(foto.pago_fijo?.monto || foto.monto_pago)}</p>
@@ -155,7 +164,7 @@ export function Inicio() {
       </div>
       {foto && foto.bolsas.length > 0 && (
         <section className="ft-reparto">
-          <h2>Así se reparte tu pago</h2>
+          <h2>{foto.ciclo.frecuencia === "por_dias" ? "Así se reparte lo que entró" : "Así se reparte tu pago"}</h2>
           <Distribucion bolsas={reparto(foto)} />
         </section>
       )}

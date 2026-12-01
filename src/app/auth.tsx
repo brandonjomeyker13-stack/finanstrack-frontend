@@ -6,7 +6,7 @@ type Auth = {
   cargando: boolean;
   entrar: (email: string, password: string) => Promise<void>;
   registrar: (nombre: string, email: string, password: string) => Promise<void>;
-  conGoogle: (credential: string) => Promise<void>;
+  conGoogle: (credential: string, crear?: boolean) => Promise<void>;
   salir: () => Promise<void>;
   recargar: () => Promise<void>;
 };
@@ -57,10 +57,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await aplicar(token, setUsuario);
   }
 
-  async function conGoogle(credential: string) {
+  async function conGoogle(credential: string, crear = false) {
     const token = await api<Token>("/api/v1/auth/google", {
       method: "POST",
-      body: JSON.stringify({ credential }),
+      body: JSON.stringify({ credential, crear }),
     });
     await aplicar(token, setUsuario);
   }
