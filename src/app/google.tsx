@@ -3,7 +3,14 @@ import { useNavigate } from "@/app/router-compat";
 import { ApiError } from "./api";
 import { useAuth } from "./auth";
 
-const CLIENT_ID = import.meta.env["VITE_GOOGLE_CLIENT_ID"] ?? "";
+function clientIdCompleto(valor: string): string {
+  const limpio = valor.trim().replace(/^["']|["']$/g, "");
+  if (!limpio || limpio.endsWith(".apps.googleusercontent.com")) return limpio;
+  if (/^[0-9]+-[A-Za-z0-9_-]+$/.test(limpio)) return `${limpio}.apps.googleusercontent.com`;
+  return limpio;
+}
+
+const CLIENT_ID = clientIdCompleto(import.meta.env["VITE_GOOGLE_CLIENT_ID"] ?? "");
 
 type Credencial = { credential?: string };
 
