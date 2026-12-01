@@ -12,6 +12,7 @@ import { Inicio } from "./pages/Inicio";
 import { Movimientos } from "./pages/Movimientos";
 import { Plan } from "./pages/Plan";
 import { Registro } from "./pages/Registro";
+import { Tutorial } from "./tutorial";
 import { Boton, Nav } from "./ui";
 
 function Puerta({ children }: { children: ReactNode }) {
@@ -77,6 +78,7 @@ function Puerta({ children }: { children: ReactNode }) {
               {children}
             </motion.div>
           </AnimatePresence>
+          {conMenu && <Tutorial />}
         </div>
       </div>
     </div>

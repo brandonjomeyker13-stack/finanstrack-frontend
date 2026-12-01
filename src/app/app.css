@@ -1190,3 +1190,24 @@ h1 { letter-spacing: -0.035em; }
   box-shadow: none;
 }
 .ft-cabecera-marca img { border-radius: 0; }
+
+/* Tutorial para usuarios nuevos */
+.ft-tour { position: fixed; inset: 0; z-index: 1000; }
+.ft-tour-bloqueo { position: absolute; inset: 0; }
+.ft-tour-velo { position: absolute; inset: 0; background: color-mix(in oklab, var(--foreground) 55%, transparent); }
+.ft-tour-foco { position: fixed; border-radius: 18px; pointer-events: none;
+  box-shadow: 0 0 0 9999px color-mix(in oklab, var(--foreground) 55%, transparent), 0 0 0 2px var(--primary); }
+.ft-tour-foco::after { content: ""; position: absolute; inset: -6px; border-radius: 22px; border: 2px solid var(--primary); opacity: .6; animation: ft-tour-pulso 1.6s ease-out infinite; }
+@keyframes ft-tour-pulso { from { transform: scale(.97); opacity: .7; } to { transform: scale(1.06); opacity: 0; } }
+.ft-tour-globo { position: fixed; z-index: 1; background: var(--card); color: var(--card-foreground); border-radius: 18px; padding: 18px;
+  box-shadow: 0 18px 40px -12px color-mix(in oklab, var(--foreground) 35%, transparent); }
+.ft-tour-globo h3 { margin: 2px 0 6px; font-size: 17px; }
+.ft-tour-globo p { margin: 0; font-size: 14px; line-height: 1.45; color: var(--muted-foreground); }
+.ft-tour-globo .ft-tour-cuenta { font-size: 12px; font-weight: 600; color: var(--primary); }
+.ft-tour-puntos { display: flex; gap: 5px; margin: 14px 0 12px; }
+.ft-tour-puntos span { width: 6px; height: 6px; border-radius: 99px; background: var(--border); transition: width .2s; }
+.ft-tour-puntos span.on { width: 18px; background: var(--primary); }
+.ft-tour-acciones { display: flex; gap: 8px; justify-content: flex-end; align-items: center; }
+.ft-tour-acciones .btn { width: auto; min-height: 38px; padding: 0 14px; margin: 0; }
+.ft-tour-acciones .btn.texto { margin-right: auto; padding: 0 4px; }
+@media (prefers-reduced-motion: reduce) { .ft-tour-foco::after { animation: none; } }
