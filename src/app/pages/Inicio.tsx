@@ -107,7 +107,6 @@ export function Inicio() {
       </div>
 
       {error && <p className="error">{error}</p>}
-      <Estadisticas primero />
       <div className="ft-resumen-principal">
       <div>
 
@@ -169,13 +168,14 @@ export function Inicio() {
         </section>
       )}
       </div>
+      <Estadisticas primero />
+      </div>
       {foto && foto.bolsas.length > 0 && (
         <section className="ft-reparto">
           <h2>{foto.ciclo.frecuencia === "por_dias" ? "Así se reparte lo que entró" : "Así se reparte tu pago"}</h2>
           <Distribucion bolsas={reparto(foto)} />
         </section>
       )}
-      </div>
       {informe && <ResumenMovimiento ingresado={informe.actual.ingresado} gastado={informe.actual.gastado} />}
 
       {foto && foto.frase && !espera && foto.estado !== "en_orden" && (
