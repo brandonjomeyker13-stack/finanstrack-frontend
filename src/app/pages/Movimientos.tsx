@@ -24,6 +24,9 @@ export function Movimientos() {
   const [busqueda, setBusqueda] = useState('');
   async function cargar() { try { const [g,i] = await Promise.all([api<Gasto[]>('/api/v1/gastos'), api<Ingreso[]>('/api/v1/ingresos')]); setGastos(g); setIngresos(i); setError(''); } catch(e) { setError(e instanceof ApiError ? e.message : 'No pude cargar los movimientos.'); } }
   useEffect(() => { void cargar(); }, []);
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("anotar") === "ingreso") abrir("nuevo");
+  }, []);
   function abrir(registro: Registro | 'nuevo') { setEditor(registro); setFallo(''); setMonto(registro === 'nuevo' ? 0 : registro.dato.monto); setDescripcion(registro === 'nuevo' ? '' : registro.dato.descripcion); setFecha(registro === 'nuevo' ? '' : registro.dato.fecha.slice(0,10)); setCategoria(registro !== 'nuevo' && registro.tipo === 'gasto' ? registro.dato.categoria : 'variable'); setConfirmado(registro === 'nuevo' || registro.tipo === 'gasto' || registro.dato.estado === 'confirmado'); }
   async function guardar() {
     if (!editor || monto <= 0 || !descripcion.trim()) return;
