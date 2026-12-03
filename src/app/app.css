@@ -1225,6 +1225,7 @@ h1 { letter-spacing: -0.035em; }
 .ft-ledger-layout { display: grid; gap: 32px; align-items: start; }
 .ft-fecha-grupo { margin: 26px 0 0; }
 .ft-estadisticas { margin-top: 36px; border-top: 1px solid var(--ft-border); padding-top: 28px; }
+.ft-estadisticas.arriba { margin-top: 8px; border-top: 0; padding-top: 0; margin-bottom: 8px; }
 .ft-mes input, .con-menu select, .ft-editor input, .ft-editor select { background: var(--ft-surface); color: var(--ft-ink); border: 1px solid var(--ft-border); border-radius: 6px; min-height: 44px; padding: 10px 12px; min-width: 0; max-width: 100%; font: inherit; }
 .ft-mes { min-width: 0; }
 .ft-mes input { width: 164px; font-size: 12px; }

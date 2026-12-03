@@ -15,10 +15,12 @@ const PASOS: Paso[] = [
   { selector: ".ft-perfil", titulo: "Ajustes", texto: "Cambia tu pago, el reparto o cierra sesión." },
 ];
 
-// El "ya vio el tutorial" queda en este navegador.
-// Para que no se repita en otro dispositivo, el servidor tendría que
-// devolver tutorial_visto en la sesión y un endpoint para marcarlo.
 const clave = (id: string) => `ft_tutorial_${id}`;
+const claveNuevo = (id: string) => `ft_tutorial_nuevo_${id}`;
+
+export function marcarTutorialNuevo(id: string) {
+  sessionStorage.setItem(claveNuevo(id), "1");
+}
 
 function visible(el: Element) {
   const r = el.getBoundingClientRect();
@@ -36,9 +38,9 @@ export function Tutorial() {
 
   useEffect(() => {
     if (!usuario?.onboarding_completo || pathname !== "/") return;
-    const yaVisto =
-      (usuario as { tutorial_visto?: boolean }).tutorial_visto || localStorage.getItem(clave(usuario.id));
-    if (yaVisto) return;
+    const esNuevo = sessionStorage.getItem(claveNuevo(usuario.id));
+    const yaVisto = localStorage.getItem(clave(usuario.id));
+    if (!esNuevo || yaVisto) return;
     const t = setTimeout(() => setActivo(true), 900);
     return () => clearTimeout(t);
   }, [usuario, pathname]);
@@ -67,7 +69,10 @@ export function Tutorial() {
   }, [activo, n, paso, reducir]);
 
   function cerrar() {
-    if (usuario) localStorage.setItem(clave(usuario.id), "1");
+    if (usuario) {
+      localStorage.setItem(clave(usuario.id), "1");
+      sessionStorage.removeItem(claveNuevo(usuario.id));
+    }
     setActivo(false);
   }
 

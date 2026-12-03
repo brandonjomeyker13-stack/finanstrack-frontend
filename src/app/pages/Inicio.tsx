@@ -107,6 +107,7 @@ export function Inicio() {
       </div>
 
       {error && <p className="error">{error}</p>}
+      <Estadisticas primero />
       <div className="ft-resumen-principal">
       <div>
 
@@ -291,7 +292,6 @@ export function Inicio() {
       )}
       </div>
 
-      <Estadisticas />
       <Boton clase="ft-bottom-action" onClick={() => navegar("/gastar")}>
         <Plus size={20} aria-hidden="true" />
         Anotar un gasto

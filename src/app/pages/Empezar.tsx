@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "@/app/router-compat";
 import { ApiError, api } from "@/app/api";
 import { useAuth } from "@/app/auth";
+import { marcarTutorialNuevo } from "@/app/tutorial";
 import { Calendario } from "@/app/calendario";
 import { Boton, Campo, CampoDinero, Screen } from "@/app/ui";
 
@@ -74,6 +75,7 @@ export function Empezar() {
         }),
       });
       await recargar();
+      if (usuario) marcarTutorialNuevo(usuario.id);
       navegar("/");
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "No pude guardar eso.");
