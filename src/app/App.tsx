@@ -9,6 +9,7 @@ import { Empezar } from "./pages/Empezar";
 import { Entrar } from "./pages/Entrar";
 import { Gastar } from "./pages/Gastar";
 import { Inicio } from "./pages/Inicio";
+import { Carteras } from "./pages/Carteras";
 import { Movimientos } from "./pages/Movimientos";
 import { Plan } from "./pages/Plan";
 import { Registro } from "./pages/Registro";
@@ -93,6 +94,7 @@ export function App() {
         <Route path="/gastar" element={<Gastar />} />
         <Route path="/movimientos" element={<Movimientos />} />
         <Route path="/plan" element={<Plan />} />
+        <Route path="/carteras" element={<Carteras />} />
         <Route path="/ajustes" element={<Ajustes />} />
         <Route path="/empezar" element={<Empezar />} />
         <Route path="/entrar" element={<Entrar />} />

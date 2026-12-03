@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { ApiError, api, type Colchon, type Cuenta, type Deuda, type Meta } from "@/app/api";
 import { pesos } from "@/app/format";
 import { Calendario } from "@/app/calendario";
+import { PlanRegistro } from "@/app/plan-registro";
 import { Boton, Campo, CampoDinero, Cargando, Screen } from "@/app/ui";
 import { Bank, CreditCard, PiggyBank, Target } from "@phosphor-icons/react";
 
@@ -129,11 +130,6 @@ function Deudas({ deudas, alCambiar }: { deudas: Deuda[]; alCambiar: () => Promi
     }
   }
 
-  async function quitar(id: string) {
-    await api(`/api/v1/deudas/${id}`, { method: "DELETE" });
-    await alCambiar();
-  }
-
   return (
     <section className="grupo">
       {deudas.length === 0 && <p className="vacio">Si no debes, mejor. Si debes, anótalo para apartar la cuota.</p>}
@@ -167,9 +163,7 @@ function Deudas({ deudas, alCambiar }: { deudas: Deuda[]; alCambiar: () => Promi
               {deuda.tipo === "pago_unico" ? "Pagarla toda" : "Abonar el saldo"}
             </Boton>
           )}
-          <Boton variante="texto" onClick={() => void quitar(deuda.id)}>
-            Quitar de la lista
-          </Boton>
+          <PlanRegistro tipo="deudas" dato={deuda} alCambiar={alCambiar} />
         </article>
       ))}
       {error && <p className="error">{error}</p>}
@@ -265,14 +259,7 @@ function Cuentas({ cuentas, alCambiar }: { cuentas: Cuenta[]; alCambiar: () => P
           {!cuenta.pagada && cuenta.compromiso > 0 && (
             <Boton onClick={() => void pagar(cuenta)}>Marcar como pagada</Boton>
           )}
-          <Boton
-            variante="texto"
-            onClick={() => {
-              void api(`/api/v1/cuentas-fijas/${cuenta.id}`, { method: "DELETE" }).then(alCambiar);
-            }}
-          >
-            Quitar
-          </Boton>
+          <PlanRegistro tipo="cuentas-fijas" dato={cuenta} alCambiar={alCambiar} />
         </article>
       ))}
       {error && <p className="error">{error}</p>}
@@ -403,6 +390,7 @@ function Metas({ metas, alCambiar }: { metas: Meta[]; alCambiar: () => Promise<v
               Ya aparté {pesos(meta.aporte_por_ciclo)}
             </Boton>
           )}
+          <PlanRegistro tipo="metas" dato={meta} alCambiar={alCambiar} />
         </article>
       ))}
       {error && <p className="error">{error}</p>}

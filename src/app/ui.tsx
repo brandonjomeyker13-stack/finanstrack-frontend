@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { NavLink } from "@/app/router-compat";
-import { ChartPie, GearSix, House, ListBullets, Plus } from "@phosphor-icons/react";
+import { ChartPie, GearSix, House, ListBullets, Plus, Wallet } from "@phosphor-icons/react";
 import { miles } from "./format";
 import logo from "@/assets/finanstrack-logo.png";
 
@@ -120,6 +120,10 @@ export function Nav() {
       <NavLink to="/plan" className={({ isActive }) => (isActive ? "activo" : "")}>
         <ChartPie className="nav-ico" size={22} weight="regular" aria-hidden="true" />
         <span>Plan</span>
+      </NavLink>
+      <NavLink to="/carteras" className={({ isActive }) => (isActive ? "activo" : "")}>
+        <Wallet className="nav-ico" size={22} aria-hidden="true" />
+        <span>Carteras</span>
       </NavLink>
       <div className="ft-nav-pie">
         <NavLink to="/ajustes" className={({ isActive }) => (isActive ? "activo" : "")}>

@@ -143,6 +143,23 @@ export type Meta = {
   no_cabe_este_ciclo: boolean;
 };
 
+export type MovimientoCartera = {
+  id: string;
+  cartera_id: string;
+  destino_id: string | null;
+  tipo: "entrada" | "salida" | "transferencia";
+  monto: number;
+  descripcion: string;
+  fecha: string;
+};
+
+export type Cartera = {
+  id: string;
+  nombre: string;
+  saldo_inicial: number;
+  saldo: number;
+};
+
 export type Perfil = {
   frecuencia: string;
   dia_de_corte: number;

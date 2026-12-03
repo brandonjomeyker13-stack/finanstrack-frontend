@@ -4,6 +4,7 @@ import { ArrowRight, CalendarBlank, PiggyBank, Plus } from "@phosphor-icons/reac
 import { ApiError, api, type Bolsa, type Informe, type Presupuesto } from "@/app/api";
 import { fechaCorta, pesos } from "@/app/format";
 import { Distribucion, IconoBolsa, ResumenMovimiento } from "@/app/dashboard";
+import { Estadisticas } from "@/app/estadisticas";
 import { Boton, Cargando, Screen } from "@/app/ui";
 
 const FRECUENCIA: Record<string, string> = {
@@ -124,6 +125,7 @@ export function Inicio() {
         <section className="hero espera">
           <p className="eyebrow">Todavía no entra plata</p>
           <p className="sub">{foto.frase}</p>
+          <p className="sub">Te sobra en total {pesos(foto.disponible_para_gastar)}.</p>
           <Boton onClick={() => navegar("/movimientos")}>Anotar lo que entró</Boton>
         </section>
       )}
@@ -133,6 +135,7 @@ export function Inicio() {
           <p className="eyebrow">{foto.nombre_pago} por llegar</p>
           <p className="numero">{pesos(foto.pago_fijo?.monto || foto.monto_pago)}</p>
           <p className="sub">{foto.frase}</p>
+          <p className="sub">Te sobra en total {pesos(foto.disponible_para_gastar)}.</p>
           {foto.pago_fijo && (
             <Boton onClick={() => void confirmar()} disabled={ocupado}>
               {ocupado ? "Anotando…" : "Ya me llegó"}
@@ -143,8 +146,11 @@ export function Inicio() {
 
       {foto && !espera && (
         <section className="hero">
-          <p className="eyebrow">Puedes gastar hoy</p>
-          <p className={mal ? "numero malo" : "numero"}>{pesos(foto.por_dia)}</p>
+          <p className="eyebrow">Dinero libre de este periodo</p>
+          <p className={mal ? "numero malo" : "numero"}>{pesos(foto.disponible_para_gastar)}</p>
+          <p className="ft-daily-amount">
+            <strong>{pesos(foto.por_dia)}</strong> para gastar hoy
+          </p>
           <p className="sub">
             {foto.disponible_para_gastar > 0
               ? `${pesos(foto.disponible_para_gastar)} para ${foto.ciclo.dias_restantes} días`
@@ -285,6 +291,7 @@ export function Inicio() {
       )}
       </div>
 
+      <Estadisticas />
       <Boton clase="ft-bottom-action" onClick={() => navegar("/gastar")}>
         <Plus size={20} aria-hidden="true" />
         Anotar un gasto

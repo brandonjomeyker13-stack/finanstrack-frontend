@@ -1,162 +1,43 @@
-import { useEffect, useState } from "react";
-import { ApiError, api, type Gasto, type Ingreso } from "@/app/api";
-import { fechaCorta, pesos, soloDia } from "@/app/format";
-import { IconoBolsa, ResumenMovimiento } from "@/app/dashboard";
-import { Boton, Campo, CampoDinero, Cargando, Screen } from "@/app/ui";
-import { ArrowDownLeft, Trash } from "@phosphor-icons/react";
+import { useEffect, useState } from 'react';
+import { ApiError, api, type Gasto, type Ingreso } from '@/app/api';
+import { fechaCorta, pesos, soloDia } from '@/app/format';
+import { Boton, Campo, CampoDinero, Cargando, Screen } from '@/app/ui';
+import { IconoBolsa, ResumenMovimiento } from '@/app/dashboard';
+import { ArrowDownLeft, Plus } from '@phosphor-icons/react';
+import { AccionesRegistro, ConfirmarEliminar, Editor } from '@/app/crud';
+import { categorias } from '@/app/finance';
 
-const NOMBRES: Record<string, string> = {
-  obligatorio: "Cuentas",
-  deuda_extra: "Deudas",
-  variable: "Día a día",
-  gustos: "Gustos",
-  colchon: "Colchón",
-};
-
+type Registro = { tipo: 'gasto'; dato: Gasto } | { tipo: 'ingreso'; dato: Ingreso };
 export function Movimientos() {
   const [gastos, setGastos] = useState<Gasto[] | null>(null);
   const [ingresos, setIngresos] = useState<Ingreso[]>([]);
-  const [error, setError] = useState("");
-  const [extra, setExtra] = useState(false);
+  const [error, setError] = useState('');
+  const [editor, setEditor] = useState<Registro | 'nuevo' | null>(null);
+  const [borrar, setBorrar] = useState<Registro | null>(null);
+  const [ocupado, setOcupado] = useState(false);
+  const [fallo, setFallo] = useState('');
   const [monto, setMonto] = useState(0);
-  const [descripcion, setDescripcion] = useState("");
-
-  async function cargar() {
+  const [descripcion, setDescripcion] = useState('');
+  const [fecha, setFecha] = useState('');
+  const [categoria, setCategoria] = useState('variable');
+  const [confirmado, setConfirmado] = useState(true);
+  const [busqueda, setBusqueda] = useState('');
+  async function cargar() { try { const [g,i] = await Promise.all([api<Gasto[]>('/api/v1/gastos'), api<Ingreso[]>('/api/v1/ingresos')]); setGastos(g); setIngresos(i); setError(''); } catch(e) { setError(e instanceof ApiError ? e.message : 'No pude cargar los movimientos.'); } }
+  useEffect(() => { void cargar(); }, []);
+  function abrir(registro: Registro | 'nuevo') { setEditor(registro); setFallo(''); setMonto(registro === 'nuevo' ? 0 : registro.dato.monto); setDescripcion(registro === 'nuevo' ? '' : registro.dato.descripcion); setFecha(registro === 'nuevo' ? '' : registro.dato.fecha.slice(0,10)); setCategoria(registro !== 'nuevo' && registro.tipo === 'gasto' ? registro.dato.categoria : 'variable'); setConfirmado(registro === 'nuevo' || registro.tipo === 'gasto' || registro.dato.estado === 'confirmado'); }
+  async function guardar() {
+    if (!editor || monto <= 0 || !descripcion.trim()) return;
+    setOcupado(true); setFallo('');
     try {
-      const [lista, entradas] = await Promise.all([
-        api<Gasto[]>("/api/v1/gastos"),
-        api<Ingreso[]>("/api/v1/ingresos"),
-      ]);
-      setGastos(lista);
-      setIngresos(entradas);
-      setError("");
-    } catch (err) {
-      setError(err instanceof ApiError ? err.message : "No pude cargar los movimientos.");
-      setGastos([]);
-    }
+      if (editor === 'nuevo') await api('/api/v1/ingresos', {method:'POST', body:JSON.stringify({monto,descripcion:descripcion.trim(),confirmado})});
+      else if (editor.tipo === 'ingreso') await api(`/api/v1/ingresos/${editor.dato.id}`, {method:'PATCH',body:JSON.stringify({monto,descripcion:descripcion.trim(),confirmado,...(fecha?{fecha}:{})})});
+      else await api(`/api/v1/gastos/${editor.dato.id}`, {method:'PUT',body:JSON.stringify({monto,descripcion:descripcion.trim(),fecha,categoria,deuda_id:editor.dato.deuda_id,cuenta_fija_id:editor.dato.cuenta_fija_id,explicacion:editor.dato.explicacion,origen:['ingreso_extra','ahorro','prestamo','desconocido'].includes(editor.dato.origen) ? editor.dato.origen : null})});
+      setEditor(null); await cargar();
+    } catch(e) { setFallo(e instanceof ApiError ? e.message : 'No pude guardar los cambios.'); } finally { setOcupado(false); }
   }
-
-  useEffect(() => {
-    void cargar();
-  }, []);
-
-  async function borrar(id: string) {
-    setError("");
-    try {
-      await api(`/api/v1/gastos/${id}`, { method: "DELETE" });
-      await cargar();
-    } catch (err) {
-      setError(err instanceof ApiError ? err.message : "No pude borrarlo.");
-    }
-  }
-
-  async function agregarIngreso() {
-    if (monto <= 0 || !descripcion.trim()) return;
-    setError("");
-    try {
-      await api("/api/v1/ingresos", {
-        method: "POST",
-        body: JSON.stringify({ monto, descripcion: descripcion.trim(), confirmado: true }),
-      });
-      setMonto(0);
-      setDescripcion("");
-      setExtra(false);
-      await cargar();
-    } catch (err) {
-      setError(err instanceof ApiError ? err.message : "No pude anotar el ingreso.");
-    }
-  }
-
-  const grupos = new Map<string, Gasto[]>();
-  for (const gasto of gastos || []) {
-    const lista = grupos.get(gasto.fecha) || [];
-    lista.push(gasto);
-    grupos.set(gasto.fecha, lista);
-  }
-
-  return (
-    <Screen conNav clase="ft-movimientos">
-      <p className="kicker">Este periodo</p>
-      <h1>Movimientos</h1>
-      {gastos && (
-        <ResumenMovimiento
-          ingresado={ingresos.filter((ingreso) => ingreso.estado === "confirmado").reduce((suma, ingreso) => suma + ingreso.monto, 0)}
-          gastado={gastos.reduce((suma, gasto) => suma + gasto.monto, 0)}
-        />
-      )}
-      {error && <p className="error">{error}</p>}
-      {gastos === null ? (
-        <Cargando />
-      ) : (
-        <>
-          <section className="ft-panel">
-            <h2>Ingresos</h2>
-            {ingresos.length === 0 && <p className="vacio">Todavía no hay ingresos en este periodo.</p>}
-            {ingresos.map((ingreso) => (
-              <div className="item" key={ingreso.id}>
-                <span className="ft-icono ingreso">
-                  <ArrowDownLeft size={22} aria-hidden="true" />
-                </span>
-                <div>
-                  <strong>{ingreso.descripcion}</strong>
-                  <p className="detalle">
-                    {soloDia(ingreso.fecha)} · {ingreso.estado === "confirmado" ? "Ya llegó" : "Lo esperas"}
-                  </p>
-                </div>
-                <span className="tabular strong">{pesos(ingreso.monto)}</span>
-              </div>
-            ))}
-            {!extra ? (
-              <Boton variante="suave" onClick={() => setExtra(true)}>
-                Anotar un ingreso
-              </Boton>
-            ) : (
-              <>
-                <Campo etiqueta="Qué fue" value={descripcion} onChange={setDescripcion} placeholder="Venta, bono" />
-                <CampoDinero etiqueta="Monto" value={monto} onChange={setMonto} />
-                <Boton onClick={() => void agregarIngreso()}>Guardar</Boton>
-              </>
-            )}
-          </section>
-
-          <section className="grupo">
-            <h2>Gastos</h2>
-            {gastos.length === 0 && (
-              <p className="vacio">Cuando anotes un gasto, queda aquí. Se puede borrar si te equivocaste.</p>
-            )}
-            {[...grupos.entries()].map(([fecha, lista]) => (
-              <div key={fecha}>
-                <p className="kicker" style={{ marginTop: 16 }}>
-                  {fechaCorta(fecha)}
-                </p>
-                {lista.map((gasto) => (
-                  <div className="item" key={gasto.id}>
-                    <span className={`ft-icono ft-color-${gasto.categoria}`}>
-                      <IconoBolsa id={gasto.categoria} />
-                    </span>
-                    <div>
-                      <strong>{gasto.descripcion}</strong>
-                      <p className="detalle">
-                        {NOMBRES[gasto.categoria] || gasto.categoria}
-                        {gasto.explicacion ? ` · ${gasto.explicacion}` : ""}
-                      </p>
-                    </div>
-                    <span className="tabular strong">{pesos(gasto.monto)}</span>
-                    <Boton
-                      variante="texto"
-                      clase="ft-icon-button ft-borrar"
-                      titulo={`Borrar ${gasto.descripcion}`}
-                      onClick={() => void borrar(gasto.id)}
-                    >
-                      <Trash size={19} />
-                    </Boton>
-                  </div>
-                ))}
-              </div>
-            ))}
-          </section>
-        </>
-      )}
-    </Screen>
-  );
+  async function eliminar() { if (!borrar) return; setOcupado(true); setFallo(''); try { await api(`/api/v1/${borrar.tipo === 'gasto' ? 'gastos' : 'ingresos'}/${borrar.dato.id}`, {method:'DELETE'}); setBorrar(null); await cargar(); } catch(e) { setFallo(e instanceof ApiError ? e.message : 'No pude eliminarlo.'); } finally { setOcupado(false); } }
+  const visibles = (gastos || []).filter(g => g.descripcion.toLowerCase().includes(busqueda.toLowerCase()));
+  const grupos = new Map<string,Gasto[]>(); for (const g of visibles) grupos.set(g.fecha, [...(grupos.get(g.fecha) || []),g]);
+  const acciones = (r: Registro) => <AccionesRegistro nombre={r.dato.descripcion} editar={() => abrir(r)} eliminar={() => {setFallo('');setBorrar(r);}} />;
+  return <Screen conNav clase="ft-movimientos"><div className="top"><div><p className="kicker">Este periodo</p><h1>Movimientos</h1></div><Boton onClick={() => abrir('nuevo')}><Plus size={18} />Ingreso</Boton></div>{gastos && <ResumenMovimiento ingresado={ingresos.filter(i=>i.estado==='confirmado').reduce((s,i)=>s+i.monto,0)} gastado={gastos.reduce((s,g)=>s+g.monto,0)} />}{error && <div className="error" role="alert">{error}<Boton variante="suave" onClick={() => void cargar()}>Reintentar</Boton></div>}{gastos === null ? !error && <Cargando /> : <div className="ft-ledger-layout"><section className="ft-panel"><h2>Ingresos</h2>{ingresos.length === 0 && <p className="vacio">Todavía no hay ingresos.</p>}{ingresos.map(i=><div className="item ft-ledger-row" key={i.id}><span className="ft-icono ingreso"><ArrowDownLeft size={22} /></span><div><strong>{i.descripcion}</strong><p className="detalle">{soloDia(i.fecha)} · {i.estado==='confirmado'?'Ya llegó':'Lo esperas'}</p></div><span className="tabular strong">{pesos(i.monto)}</span>{acciones({tipo:'ingreso',dato:i})}</div>)}</section><section className="grupo"><div className="ft-section-head"><h2>Gastos</h2><span className="detalle">{visibles.length} registros</span></div><Campo etiqueta="Buscar gasto" value={busqueda} onChange={setBusqueda} placeholder="Nombre del gasto" />{visibles.length === 0 && <p className="vacio">No hay gastos para mostrar.</p>}{[...grupos.entries()].sort(([a],[b])=>b.localeCompare(a)).map(([f,lista])=><div key={f}><p className="kicker ft-fecha-grupo">{fechaCorta(f)}</p>{lista.map(g=><div className="item ft-ledger-row" key={g.id}><span className={`ft-icono ft-color-${g.categoria}`}><IconoBolsa id={g.categoria} /></span><div><strong>{g.descripcion}</strong><p className="detalle">{categorias[g.categoria]}{g.explicacion ? ` · ${g.explicacion}` : ''}</p></div><span className="tabular strong">{pesos(g.monto)}</span>{acciones({tipo:'gasto',dato:g})}</div>)}</div>)}</section></div>}{editor && <Editor titulo={editor==='nuevo'?'Nuevo ingreso':editor.tipo==='gasto'?'Editar gasto':'Editar ingreso'} cerrar={() => {if(!ocupado)setEditor(null);}}><Campo etiqueta="Descripción" value={descripcion} onChange={setDescripcion} /><CampoDinero etiqueta="Monto" value={monto} onChange={setMonto} />{editor!=='nuevo' && <Campo etiqueta="Fecha" type="date" value={fecha} onChange={setFecha} />}{editor!=='nuevo' && editor.tipo==='gasto' ? <label className="campo"><span>Categoría</span><select value={categoria} onChange={e=>setCategoria(e.target.value)}>{Object.entries(categorias).map(([id,n])=><option key={id} value={id}>{n}</option>)}</select></label> : <label className="ft-check"><input type="checkbox" checked={confirmado} onChange={e=>setConfirmado(e.target.checked)} />Ya recibí este dinero</label>}{fallo && <p className="error" role="alert">{fallo}</p>}<div className="ft-form-actions"><Boton variante="suave" onClick={()=>setEditor(null)} disabled={ocupado}>Cancelar</Boton><Boton onClick={()=>void guardar()} disabled={ocupado || monto<=0 || !descripcion.trim() || descripcion.trim().length>80 || (editor!=='nuevo' && editor.tipo==='gasto' && !fecha)}>{ocupado?'Guardando…':'Guardar cambios'}</Boton></div></Editor>}{borrar && <ConfirmarEliminar nombre={borrar.dato.descripcion} ocupado={ocupado} error={fallo} cancelar={()=>setBorrar(null)} confirmar={()=>void eliminar()} />}</Screen>;
 }
