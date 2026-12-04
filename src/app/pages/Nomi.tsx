@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { useNavigate } from "@/app/router-compat";
-import { Microphone, Stop } from "@phosphor-icons/react";
+import { Microphone, PaperPlaneRight, Stop } from "@phosphor-icons/react";
 import { ApiError, api } from "@/app/api";
 import { Boton, Campo, CampoDinero, Screen } from "@/app/ui";
 
@@ -21,7 +21,7 @@ type Propuesta = {
   } | null;
 };
 
-export function Nomi() {
+export function PanelNomi({ onListo }: { onListo?: () => void }) {
   const navegar = useNavigate();
   const grabadora = useRef<MediaRecorder | null>(null);
   const [texto, setTexto] = useState("");
@@ -43,6 +43,7 @@ export function Nomi() {
   }
 
   async function entender() {
+    if (ocupado || grabando || texto.trim().length < 2) return;
     setOcupado(true);
     setError("");
     try {
@@ -120,7 +121,10 @@ export function Nomi() {
           body: JSON.stringify({ ...propuesta.movimiento, monto, descripcion }),
         });
       }
-      navegar("/");
+      setPropuesta(null);
+      setTexto("");
+      if (onListo) onListo();
+      else navegar("/");
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "No pude guardarlo.");
     } finally {
@@ -129,31 +133,39 @@ export function Nomi() {
   }
 
   return (
-    <Screen conNav clase="ft-gastar">
-      <p className="kicker">Nada se guarda solo</p>
-      <h1>Nomi</h1>
-      <p className="detalle">Un gasto, un ingreso, un movimiento de cartera, o una pregunta del mes.</p>
-      <label className="campo">
-        <span>La frase</span>
-        <textarea
+    <section className="ft-nomi">
+      <form
+        className="ft-nomi-barra"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void entender();
+        }}
+      >
+        <span className="ft-nomi-nombre">Nomi</span>
+        <input
           value={texto}
           maxLength={500}
-          placeholder="Almuerzo 18 mil. Me consignaron 200 mil en Nequi. ¿Me alcanza el viaje?"
+          placeholder="Almuerzo 18 mil, o ¿me alcanza el viaje?"
+          aria-label="Dile algo a Nomi"
           onChange={(e) => setTexto(e.target.value)}
         />
-      </label>
-      <div className="chips" style={{ marginTop: 12 }}>
-        <Boton onClick={() => void entender()} disabled={ocupado || grabando || texto.trim().length < 2}>
-          {ocupado && !grabando ? "Entendiendo…" : "Entender"}
-        </Boton>
-        <Boton variante="suave" onClick={() => void hablar()} disabled={ocupado && !grabando} titulo={grabando ? "Parar" : "Hablar"}>
+        <Boton
+          variante="suave"
+          clase="ft-icon-button"
+          onClick={() => void hablar()}
+          disabled={ocupado && !grabando}
+          titulo={grabando ? "Parar" : "Hablarle a Nomi"}
+        >
           {grabando ? <Stop size={20} aria-hidden="true" /> : <Microphone size={20} aria-hidden="true" />}
-          {grabando ? "Parar" : "Hablar"}
         </Boton>
-      </div>
-
+        <Boton type="submit" clase="ft-icon-button" disabled={ocupado || grabando || texto.trim().length < 2} titulo="Enviar">
+          <PaperPlaneRight size={20} aria-hidden="true" />
+        </Boton>
+      </form>
+      {grabando && <p className="detalle">Grabando… toca de nuevo el micrófono para parar.</p>}
+      {ocupado && !grabando && !propuesta && <p className="detalle">Nomi está pensando…</p>}
       {propuesta && (
-        <section className="aviso" style={{ marginTop: 16 }}>
+        <div className="aviso">
           <p style={{ marginTop: 0 }}>{propuesta.frase}</p>
           {propuesta.se_puede_guardar && (
             <>
@@ -170,9 +182,20 @@ export function Nomi() {
               </Boton>
             </>
           )}
-        </section>
+        </div>
       )}
       {error && <p className="error">{error}</p>}
+    </section>
+  );
+}
+
+export function Nomi() {
+  return (
+    <Screen conNav clase="ft-gastar">
+      <p className="kicker">Nada se guarda solo</p>
+      <h1>Nomi</h1>
+      <p className="detalle">Un gasto, un ingreso, un movimiento de cartera, o una pregunta del mes.</p>
+      <PanelNomi />
     </Screen>
   );
 }

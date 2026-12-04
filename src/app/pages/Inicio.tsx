@@ -6,6 +6,7 @@ import { fechaCorta, pesos } from "@/app/format";
 import { Distribucion, IconoBolsa, ResumenMovimiento } from "@/app/dashboard";
 import { Estadisticas } from "@/app/estadisticas";
 import { Boton, Cargando, Screen } from "@/app/ui";
+import { PanelNomi } from "@/app/pages/Nomi";
 
 const FRECUENCIA: Record<string, string> = {
   mensual: "cada mes",
@@ -104,10 +105,9 @@ export function Inicio() {
           <Plus size={18} aria-hidden="true" />
           <span>Anotar gasto</span>
         </Link>
-        <Link to="/nomi" className="detalle">
-          Pregúntale a Nomi, también por voz
-        </Link>
       </div>
+
+      <PanelNomi onListo={() => void cargar()} />
 
       {error && <p className="error">{error}</p>}
       <div className="ft-resumen-principal">
