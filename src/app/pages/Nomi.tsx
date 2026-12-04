@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "@/app/router-compat";
 import { Microphone, PaperPlaneRight, Stop } from "@phosphor-icons/react";
 import { ApiError, api } from "@/app/api";
@@ -21,9 +21,53 @@ type Propuesta = {
   } | null;
 };
 
+const SILENCIO_MS = 5000;
+
+function oirSilencio(stream: MediaStream, alCallar: () => void) {
+  const Ctx = window.AudioContext;
+  let huboVoz = false;
+  if (!Ctx) return { cerrar: () => {}, dijoAlgo: () => true };
+  const audio = new Ctx();
+  const fuente = audio.createMediaStreamSource(stream);
+  const analizador = audio.createAnalyser();
+  analizador.fftSize = 2048;
+  fuente.connect(analizador);
+  const datos = new Uint8Array(analizador.fftSize);
+  let ruido = 0.01;
+  let calladoDesde = performance.now();
+  let cerrado = false;
+  void audio.resume();
+  const reloj = window.setInterval(() => {
+    analizador.getByteTimeDomainData(datos);
+    let suma = 0;
+    for (let i = 0; i < datos.length; i++) {
+      const valor = (datos[i] - 128) / 128;
+      suma += valor * valor;
+    }
+    const rms = Math.sqrt(suma / datos.length);
+    if (rms < ruido * 1.5) ruido = ruido * 0.95 + rms * 0.05;
+    if (rms > Math.max(0.02, ruido * 2.2)) {
+      huboVoz = true;
+      calladoDesde = performance.now();
+    } else if (performance.now() - calladoDesde >= SILENCIO_MS) {
+      cerrar();
+      alCallar();
+    }
+  }, 200);
+  function cerrar() {
+    if (cerrado) return;
+    cerrado = true;
+    window.clearInterval(reloj);
+    fuente.disconnect();
+    void audio.close();
+  }
+  return { cerrar, dijoAlgo: () => huboVoz };
+}
+
 export function PanelNomi({ onListo }: { onListo?: () => void }) {
   const navegar = useNavigate();
   const grabadora = useRef<MediaRecorder | null>(null);
+  const cerrarOido = useRef<(() => void) | null>(null);
   const [texto, setTexto] = useState("");
   const [propuesta, setPropuesta] = useState<Propuesta | null>(null);
   const [monto, setMonto] = useState(0);
@@ -32,6 +76,13 @@ export function PanelNomi({ onListo }: { onListo?: () => void }) {
   const [grabando, setGrabando] = useState(false);
   const [ocupado, setOcupado] = useState(false);
   const [error, setError] = useState("");
+
+  useEffect(() => {
+    return () => {
+      cerrarOido.current?.();
+      if (grabadora.current?.state === "recording") grabadora.current.stop();
+    };
+  }, []);
 
   function tomar(data: Propuesta) {
     setPropuesta(data);
@@ -74,9 +125,25 @@ export function PanelNomi({ onListo }: { onListo?: () => void }) {
     rec.ondataavailable = (evento) => {
       if (evento.data.size > 0) trozos.push(evento.data);
     };
+    let porSilencio = false;
+    const oido = oirSilencio(stream, () => {
+      porSilencio = true;
+      if (rec.state === "recording") rec.stop();
+    });
+    cerrarOido.current = oido.cerrar;
+    const tope = window.setTimeout(() => {
+      if (rec.state === "recording") rec.stop();
+    }, 20000);
     rec.onstop = () => {
+      window.clearTimeout(tope);
+      oido.cerrar();
+      cerrarOido.current = null;
       stream.getTracks().forEach((pista) => pista.stop());
       setGrabando(false);
+      if (porSilencio && !oido.dijoAlgo()) {
+        setError("No te oí. Vuelve a hablar cuando pulses el micrófono.");
+        return;
+      }
       const archivo = new Blob(trozos, { type: mime });
       const form = new FormData();
       form.append("archivo", archivo, mime === "audio/mp4" ? "frase.m4a" : "frase.webm");
@@ -89,9 +156,6 @@ export function PanelNomi({ onListo }: { onListo?: () => void }) {
     grabadora.current = rec;
     rec.start();
     setGrabando(true);
-    window.setTimeout(() => {
-      if (rec.state === "recording") rec.stop();
-    }, 20000);
   }
 
   async function guardar() {
@@ -162,7 +226,7 @@ export function PanelNomi({ onListo }: { onListo?: () => void }) {
           <PaperPlaneRight size={20} aria-hidden="true" />
         </Boton>
       </form>
-      {grabando && <p className="detalle">Grabando… toca de nuevo el micrófono para parar.</p>}
+      {grabando && <p className="detalle">Grabando… se cierra sola si te quedas 5 segundos en silencio.</p>}
       {ocupado && !grabando && !propuesta && <p className="detalle">Nomi está pensando…</p>}
       {propuesta && (
         <div className="aviso">
