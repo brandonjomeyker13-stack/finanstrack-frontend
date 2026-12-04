@@ -95,7 +95,7 @@ export function Inicio() {
       {error && <p className="error">{error}</p>}
 
       <section className="ft-bloque">
-        <h2>Este periodo</h2>
+        <h2>{foto?.ciclo.frecuencia === "por_dias" ? "Lo que tienes" : "Este periodo"}</h2>
       {informe && informe.recordatorios.length > 0 && (
         <section className="aviso">
           <strong>Por vencer</strong>
@@ -132,21 +132,31 @@ export function Inicio() {
 
       {foto && !espera && (
         <section className="hero">
-          <p className="eyebrow">Dinero libre de este periodo</p>
+          <p className="eyebrow">
+            {foto.ciclo.frecuencia === "por_dias" ? "Lo que tienes para gastar" : "Dinero libre de este periodo"}
+          </p>
           <p className={mal ? "numero malo" : "numero"}>{pesos(foto.disponible_para_gastar)}</p>
-          <p className="ft-daily-amount">
-            <strong>{pesos(foto.por_dia)}</strong> para gastar hoy
-          </p>
-          <p className="sub">
-            {foto.disponible_para_gastar > 0
-              ? `${pesos(foto.disponible_para_gastar)} para ${foto.ciclo.dias_restantes} días`
-              : foto.frase}
-          </p>
+          {foto.ciclo.frecuencia === "por_dias" ? (
+            <p className="sub">Lo que anotes de ingreso se suma. Lo que gastes sale de aquí.</p>
+          ) : (
+            <>
+              <p className="ft-daily-amount">
+                <strong>{pesos(foto.por_dia)}</strong> para gastar hoy
+              </p>
+              <p className="sub">
+                {foto.disponible_para_gastar > 0
+                  ? `${pesos(foto.disponible_para_gastar)} para ${foto.ciclo.dias_restantes} días`
+                  : foto.frase}
+              </p>
+            </>
+          )}
           <div className="ft-hero-pie">
+            {foto.ciclo.frecuencia !== "por_dias" && (
             <span>
               <CalendarBlank size={17} aria-hidden="true" />
               {foto.ciclo.dias_restantes} días restantes
             </span>
+            )}
             <Link to="/gastar">
               Anotar gasto <ArrowRight size={18} aria-hidden="true" />
             </Link>

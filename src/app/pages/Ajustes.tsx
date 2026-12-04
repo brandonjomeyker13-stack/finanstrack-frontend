@@ -12,7 +12,6 @@ export function Ajustes() {
   const [error, setError] = useState("");
   const [ok, setOk] = useState("");
   const [saldo, setSaldo] = useState(0);
-  const [cierre, setCierre] = useState<"semana" | "mes">("mes");
   const [confirmarBorrado, setConfirmarBorrado] = useState(false);
   const [borrando, setBorrando] = useState(false);
 
@@ -20,7 +19,6 @@ export function Ajustes() {
     api<Perfil>("/api/v1/perfil")
       .then((datos) => {
         setPerfil(datos);
-        setCierre(datos.frecuencia === "por_dias" && datos.dia_de_corte === 7 ? "semana" : "mes");
       })
       .catch((err) => setError(err instanceof ApiError ? err.message : "No pude abrir los ajustes."));
   }, []);
@@ -63,13 +61,14 @@ export function Ajustes() {
           ...actual,
           ancla_de_pago: actual.frecuencia === "catorcenal" ? actual.ancla_de_pago : null,
           segundo_dia_de_corte: actual.frecuencia === "quincenal" ? actual.segundo_dia_de_corte : null,
-          dia_de_corte: actual.frecuencia === "por_dias" ? (cierre === "semana" ? 7 : 1) : actual.dia_de_corte,
+          dia_de_corte:
+            actual.frecuencia === "por_dias" ? (actual.dia_de_corte === 7 ? 7 : 1) : actual.dia_de_corte,
           monto_pago: actual.frecuencia === "por_dias" ? 0 : actual.monto_pago,
           nombre_pago: actual.frecuencia === "por_dias" ? "Lo que entra" : actual.nombre_pago,
         }),
       });
       setPerfil(guardado);
-      setOk("Listo. El periodo usa estos números.");
+      setOk(actual.frecuencia === "por_dias" ? "Listo. Lo que anotes se suma a lo que tienes." : "Listo. El periodo usa estos números.");
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "No pude guardar.");
     }
@@ -140,25 +139,7 @@ export function Ajustes() {
       </div>
       {perfil.frecuencia === "por_dias" ? (
         <>
-          <p className="detalle">Anota cada día lo que te entró, en Movimientos. No hay un sueldo fijo.</p>
-          <p className="rotulo">¿Cuándo cierra el periodo?</p>
-          <div className="chips">
-            {(
-              [
-                ["semana", "Cada semana"],
-                ["mes", "Cada mes"],
-              ] as const
-            ).map(([id, texto]) => (
-              <button
-                key={id}
-                type="button"
-                className={cierre === id ? "chip on" : "chip"}
-                onClick={() => setCierre(id)}
-              >
-                {texto}
-              </button>
-            ))}
-          </div>
+          <p className="detalle">Anota cada día lo que te entró, en Movimientos. Se suma a lo que tienes. No hay un sueldo fijo ni un día en que se acabe.</p>
         </>
       ) : perfil.frecuencia === "catorcenal" ? null : (
         <>
@@ -220,7 +201,9 @@ export function Ajustes() {
       <section className="ft-panel">
         <h2>Lo que tienes hoy</h2>
         <p className="detalle">
-          Si el número no cuadra, dímelo. Reemplaza lo que este periodo traía. No borra los gastos ya anotados.
+          {perfil.frecuencia === "por_dias"
+            ? "Si el número no cuadra, dímelo. Reemplaza lo que tienes. No borra los gastos ya anotados."
+            : "Si el número no cuadra, dímelo. Reemplaza lo que este periodo traía. No borra los gastos ya anotados."}
         </p>
         <CampoDinero etiqueta="Saldo de hoy" value={saldo} onChange={setSaldo} />
         <Boton variante="suave" onClick={() => void declarar()}>

@@ -71,6 +71,7 @@ export type Impacto = {
   frase: string;
   por_dia_despues: number;
   total_despues: number;
+  sin_tope_diario?: boolean;
   cubierto_por_colchon: number;
 };
 

@@ -132,10 +132,18 @@ export function Gastar() {
               <p style={{ margin: 0 }}>{impacto.frase}</p>
             </div>
           ) : (
-            <p className="detalle">{monto > 0 ? "Calculando el disponible…" : "Disponible por día"}</p>
+            <p className="detalle">{monto > 0 ? "Calculando el disponible…" : "Lo que te quedaría"}</p>
           )}
-          <strong className="ft-impacto-numero">{impacto ? pesos(impacto.por_dia_despues) : "—"}</strong>
-          {impacto && <p className="detalle">{pesos(impacto.total_despues)} disponibles en el periodo</p>}
+          <strong className="ft-impacto-numero">
+            {impacto ? pesos(impacto.sin_tope_diario ? impacto.total_despues : impacto.por_dia_despues) : "—"}
+          </strong>
+          {impacto && (
+            <p className="detalle">
+              {impacto.sin_tope_diario
+                ? "Eso es lo que te queda."
+                : `${pesos(impacto.total_despues)} disponibles en el periodo`}
+            </p>
+          )}
         </aside>
       </div>
 

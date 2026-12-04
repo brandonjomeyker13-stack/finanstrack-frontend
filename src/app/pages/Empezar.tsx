@@ -7,7 +7,6 @@ import { Calendario } from "@/app/calendario";
 import { Boton, Campo, CampoDinero, Screen } from "@/app/ui";
 
 type Frecuencia = "mensual" | "quincenal" | "por_dias";
-type Cierre = "semana" | "mes";
 type Situacion = "lo_espero" | "ya_llego" | "me_queda";
 
 export function Empezar() {
@@ -21,7 +20,6 @@ export function Empezar() {
   const [nombreCuenta, setNombreCuenta] = useState(usuario?.nombre ?? "");
   const [clave, setClave] = useState("");
   const [frecuencia, setFrecuencia] = useState<Frecuencia>("mensual");
-  const [cierre, setCierre] = useState<Cierre>("mes");
   const [dia, setDia] = useState<number | null>(null);
   const [segundo, setSegundo] = useState<number | null>(null);
   const [monto, setMonto] = useState(0);
@@ -63,7 +61,7 @@ export function Empezar() {
         method: "POST",
         body: JSON.stringify({
           frecuencia,
-          dia_de_corte: porDias ? (cierre === "semana" ? 7 : 1) : dia,
+          dia_de_corte: porDias ? 1 : dia,
           segundo_dia_de_corte: frecuencia === "quincenal" ? segundo : null,
           ancla_de_pago: null,
           monto_pago: porDias ? 0 : monto,
@@ -141,7 +139,7 @@ export function Empezar() {
           <h1>{frecuencia === "por_dias" ? "Te entra por días" : "Tu pago, fijo y en fecha"}</h1>
           <p className="lead">
             {frecuencia === "por_dias"
-              ? "No hay un sueldo fijo. Anotas lo que te entra y se reparte en las mismas bolsas."
+              ? "No hay un sueldo fijo. Anotas lo que te entra y se suma a lo que tienes."
               : "Lo mismo, cada cierto tiempo exacto. Con eso armamos el periodo."}
           </p>
           <p className="rotulo" style={{ marginTop: 18 }}>
@@ -165,30 +163,7 @@ export function Empezar() {
               </button>
             ))}
           </div>
-          {frecuencia === "por_dias" ? (
-            <>
-              <p className="rotulo" style={{ marginTop: 18 }}>
-                ¿Cuándo cierra el periodo?
-              </p>
-              <div className="chips">
-                {(
-                  [
-                    ["semana", "Cada semana"],
-                    ["mes", "Cada mes"],
-                  ] as const
-                ).map(([id, texto]) => (
-                  <button
-                    key={id}
-                    type="button"
-                    className={cierre === id ? "chip on" : "chip"}
-                    onClick={() => setCierre(id)}
-                  >
-                    {texto}
-                  </button>
-                ))}
-              </div>
-            </>
-          ) : (
+          {frecuencia === "por_dias" ? null : (
             <>
               <Campo etiqueta="Cómo le dices a ese pago" value={nombrePago} onChange={setNombrePago} />
               <CampoDinero etiqueta="Cuánto es, exacto" value={monto} onChange={setMonto} />
