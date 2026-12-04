@@ -188,7 +188,7 @@ export function Ajustes() {
           [
             ["pct_obligatorio", "Cuentas"],
             ["pct_deuda_extra", "Deudas"],
-            ["pct_variable", "Día a día"],
+            ["pct_variable", "Necesario"],
             ["pct_gustos", "Gustos"],
             ["pct_colchon", "Colchón"],
           ] as const

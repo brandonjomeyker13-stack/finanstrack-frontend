@@ -1,5 +1,5 @@
 import type { Gasto } from './api';
-export const categorias: Record<string, string> = { obligatorio: 'Cuentas', deuda_extra: 'Deudas', variable: 'Día a día', gustos: 'Gustos', colchon: 'Colchón' };
+export const categorias: Record<string, string> = { obligatorio: 'Cuentas', deuda_extra: 'Deudas', variable: 'Necesario', gustos: 'Gustos', colchon: 'Colchón' };
 export function resumenMes(gastos: Gasto[], mes: string) {
   const lista = gastos.filter(g => g.fecha.slice(0, 7) === mes);
   const porCategoria = Object.entries(categorias).map(([id, nombre]) => ({ id, nombre, monto: lista.filter(g => g.categoria === id).reduce((s, g) => s + g.monto, 0) }));

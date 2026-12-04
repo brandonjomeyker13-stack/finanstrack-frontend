@@ -2,7 +2,9 @@ import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "@/app/router-compat";
 import { Microphone, PaperPlaneRight, Stop } from "@phosphor-icons/react";
 import { ApiError, api } from "@/app/api";
+import { clasificarGasto } from "@/app/clasificar";
 import { AvisoMontoBajo, montoMuyBajo } from "@/app/crud";
+import { categorias } from "@/app/finance";
 import { Boton, Campo, CampoDinero, Screen } from "@/app/ui";
 
 type Propuesta = {
@@ -73,11 +75,18 @@ export function PanelNomi({ onListo }: { onListo?: () => void }) {
   const [propuesta, setPropuesta] = useState<Propuesta | null>(null);
   const [monto, setMonto] = useState(0);
   const [descripcion, setDescripcion] = useState("");
+  const [categoria, setCategoria] = useState("variable");
   const [explicacion, setExplicacion] = useState("");
   const [grabando, setGrabando] = useState(false);
   const [ocupado, setOcupado] = useState(false);
   const [error, setError] = useState("");
   const [preguntar, setPreguntar] = useState(false);
+
+  useEffect(() => {
+    if (!propuesta?.gasto) return;
+    const bolsa = clasificarGasto(descripcion);
+    if (bolsa) setCategoria(bolsa);
+  }, [descripcion, propuesta]);
 
   useEffect(() => {
     return () => {
@@ -91,6 +100,7 @@ export function PanelNomi({ onListo }: { onListo?: () => void }) {
     const base = data.gasto || data.ingreso || data.movimiento;
     setMonto(base?.monto ?? 0);
     setDescripcion(base?.descripcion ?? "");
+    setCategoria(data.gasto?.categoria || "variable");
     setExplicacion("");
     setError("");
     setPreguntar(false);
@@ -178,6 +188,7 @@ export function PanelNomi({ onListo }: { onListo?: () => void }) {
             ...propuesta.gasto,
             monto,
             descripcion,
+            categoria,
             explicacion: propuesta.nivel === "rompe_total" ? explicacion.trim() : null,
             origen: propuesta.nivel === "rompe_total" ? "desconocido" : null,
           }),
@@ -243,6 +254,21 @@ export function PanelNomi({ onListo }: { onListo?: () => void }) {
             <>
               <CampoDinero etiqueta="Monto" value={monto} onChange={setMonto} />
               <Campo etiqueta="Cómo queda anotado" value={descripcion} onChange={setDescripcion} />
+              {propuesta.gasto && (
+                <div className="chips">
+                  {(["variable", "gustos", "obligatorio", "deuda_extra", "colchon"] as const).map((id) => (
+                    <Boton
+                      key={id}
+                      type="button"
+                      clase={categoria === id ? "chip on" : "chip"}
+                      seleccionado={categoria === id}
+                      onClick={() => setCategoria(id)}
+                    >
+                      {categorias[id]}
+                    </Boton>
+                  ))}
+                </div>
+              )}
               {propuesta.nivel === "rompe_total" && (
                 <label className="campo">
                   <span>No cabe en lo que queda. Cuéntalo en una frase</span>

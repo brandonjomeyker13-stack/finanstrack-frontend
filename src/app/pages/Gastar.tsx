@@ -2,13 +2,14 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate } from "@/app/router-compat";
 import { ApiError, api, type Impacto } from "@/app/api";
 import { IconoBolsa } from "@/app/dashboard";
+import { clasificarGasto } from "@/app/clasificar";
 import { AvisoMontoBajo, montoMuyBajo } from "@/app/crud";
 import { Boton, Campo, CampoDinero, Screen } from "@/app/ui";
 import { Check, Wallet } from "@phosphor-icons/react";
 import { pesos } from "@/app/format";
 
 const BOLSAS = [
-  ["variable", "Día a día"],
+  ["variable", "Necesario"],
   ["gustos", "Gustos"],
   ["obligatorio", "Cuentas"],
   ["deuda_extra", "Deudas"],
@@ -33,6 +34,11 @@ export function Gastar() {
   const [error, setError] = useState("");
   const [ocupado, setOcupado] = useState(false);
   const [preguntar, setPreguntar] = useState(false);
+
+  useEffect(() => {
+    const bolsa = clasificarGasto(descripcion);
+    if (bolsa) setCategoria(bolsa);
+  }, [descripcion]);
 
   useEffect(() => {
     if (monto <= 0) {
