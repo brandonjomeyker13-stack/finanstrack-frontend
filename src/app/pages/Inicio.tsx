@@ -3,7 +3,7 @@ import { Link, useNavigate } from "@/app/router-compat";
 import { ArrowRight, CalendarBlank, PiggyBank, Plus } from "@phosphor-icons/react";
 import { ApiError, api, type Bolsa, type Informe, type Presupuesto } from "@/app/api";
 import { fechaCorta, pesos } from "@/app/format";
-import { Distribucion, IconoBolsa, ResumenMovimiento } from "@/app/dashboard";
+import { Distribucion, IconoBolsa } from "@/app/dashboard";
 import { Estadisticas } from "@/app/estadisticas";
 import { Boton, Cargando, Screen } from "@/app/ui";
 import { PanelNomi } from "@/app/pages/Nomi";
@@ -110,9 +110,9 @@ export function Inicio() {
       <PanelNomi onListo={() => void cargar()} />
 
       {error && <p className="error">{error}</p>}
-      <div className="ft-resumen-principal">
-      <div>
 
+      <section className="ft-bloque">
+        <h2>Este periodo</h2>
       {informe && informe.recordatorios.length > 0 && (
         <section className="aviso">
           <strong>Por vencer</strong>
@@ -170,17 +170,6 @@ export function Inicio() {
           </div>
         </section>
       )}
-      </div>
-      <Estadisticas primero />
-      </div>
-      {foto && foto.bolsas.length > 0 && (
-        <section className="ft-reparto">
-          <h2>{foto.ciclo.frecuencia === "por_dias" ? "Así se reparte lo que entró" : "Así se reparte tu pago"}</h2>
-          <Distribucion bolsas={reparto(foto)} />
-        </section>
-      )}
-      {informe && <ResumenMovimiento ingresado={informe.actual.ingresado} gastado={informe.actual.gastado} />}
-
       {foto && foto.frase && !espera && foto.estado !== "en_orden" && (
         <div className={mal ? "aviso malo" : "aviso"}>
           <strong>{foto.estado === "ajustado" ? "Hubo que achicar" : "Ojo"}</strong>
@@ -188,49 +177,58 @@ export function Inicio() {
           {foto.faltante > 0 && <p>Faltan {pesos(foto.faltante)} para cubrir lo fijo.</p>}
         </div>
       )}
-
       {foto &&
         foto.ajustes.map((ajuste) => (
           <p key={ajuste.bolsa} className="detalle">
             {ajuste.nombre}: se recortaron {pesos(ajuste.monto)}.
           </p>
         ))}
+      </section>
+
+      <section className="ft-bloque">
+        <Estadisticas />
+      </section>
 
       {foto && foto.bolsas.length > 0 && (
-        <section className="grupo">
-          <div className="ft-section-head">
-            <h2>Tus bolsas</h2>
-            <Link to="/ajustes">
-              Ver reparto <ArrowRight size={16} aria-hidden="true" />
-            </Link>
-          </div>
-          <div className="bolsas">
-          {foto.bolsas.map((bolsa) => {
-            const base = Math.max(bolsa.asignado, bolsa.gastado, 1);
-            const ancho = Math.min(100, Math.round((Math.max(bolsa.gastado, 0) / base) * 100));
-            return (
-              <article key={bolsa.id} className={`bolsa ft-color-${bolsa.id}`}>
-                <span className="ft-bolsa-icono">
-                  <IconoBolsa id={bolsa.id} />
-                </span>
-                <header>
-                  <strong>{bolsa.nombre}</strong>
-                </header>
-                <p className="ft-bolsa-saldo">{pesos(bolsa.disponible)}</p>
-                <p className="ft-bolsa-disponible">Disponible</p>
-                <div className="pista">
-                  <span className={bolsa.disponible < 0 ? "llena" : ""} style={{ width: `${ancho}%` }} />
-                </div>
-                <p className="detalle">
-                  {bolsa.detalle}. {bolsa.porcentaje}% del pago.
-                </p>
-              </article>
-            );
-          })}
+        <section className="ft-bloque">
+          <h2>{foto.ciclo.frecuencia === "por_dias" ? "Así se reparte lo que entró" : "Así se reparte tu pago"}</h2>
+          <div className="ft-reparto-bloque">
+            <Distribucion bolsas={reparto(foto)} />
+            <div className="bolsas">
+              {foto.bolsas.map((bolsa) => {
+                const base = Math.max(bolsa.asignado, bolsa.gastado, 1);
+                const ancho = Math.min(100, Math.round((Math.max(bolsa.gastado, 0) / base) * 100));
+                return (
+                  <article key={bolsa.id} className={`bolsa ft-color-${bolsa.id}`}>
+                    <span className="ft-bolsa-icono">
+                      <IconoBolsa id={bolsa.id} />
+                    </span>
+                    <header>
+                      <strong>{bolsa.nombre}</strong>
+                    </header>
+                    <p className="ft-bolsa-saldo">{pesos(bolsa.disponible)}</p>
+                    <p className="ft-bolsa-disponible">Disponible</p>
+                    <div className="pista">
+                      <span className={bolsa.disponible < 0 ? "llena" : ""} style={{ width: `${ancho}%` }} />
+                    </div>
+                    <p className="detalle">
+                      {bolsa.detalle}. {bolsa.porcentaje}% del pago.
+                    </p>
+                  </article>
+                );
+              })}
+            </div>
           </div>
         </section>
       )}
 
+      <section className="ft-bloque">
+        <div className="ft-section-head">
+          <h2>Apartado y colchón</h2>
+          <Link to="/ajustes">
+            Ver reparto <ArrowRight size={16} aria-hidden="true" />
+          </Link>
+        </div>
       <div className="paneles">
       {foto && (foto.reservas.cuotas > 0 || foto.reservas.cuentas > 0) && (
         <section className="ft-panel">
@@ -270,22 +268,11 @@ export function Inicio() {
 
       {informe && (
         <section className="ft-panel">
-          <h2>Informe</h2>
-          <div className="row" style={{ marginTop: 10 }}>
-            <span>Entró</span>
-            <strong className="tabular">{pesos(informe.actual.ingresado)}</strong>
-          </div>
-          <div className="row" style={{ marginTop: 8 }}>
-            <span>Salió</span>
-            <strong className="tabular">{pesos(informe.actual.gastado)}</strong>
-          </div>
-          {informe.anterior && (
-            <div className="row" style={{ marginTop: 8 }}>
-              <span>El periodo pasado salió</span>
-              <strong className="tabular">{pesos(informe.anterior.gastado)}</strong>
-            </div>
-          )}
+          <h2>Consejos</h2>
           <p className="detalle">{informe.frase}</p>
+          {informe.anterior && (
+            <p className="detalle">El periodo pasado salió {pesos(informe.anterior.gastado)}.</p>
+          )}
           {informe.consejos.map((texto) => (
             <p key={texto} className="detalle">
               {texto}
@@ -294,6 +281,7 @@ export function Inicio() {
         </section>
       )}
       </div>
+      </section>
 
       <Boton clase="ft-bottom-action" onClick={() => navegar("/gastar")}>
         <Plus size={20} aria-hidden="true" />

@@ -87,34 +87,40 @@ export function Reporte() {
               <strong>{pesos(Math.abs(reporte.diferencia))}</strong>
             </p>
           </div>
-          <h2>El día más alto</h2>
-          <p>
-            {reporte.dia_mayor
-              ? `El día ${reporte.dia_mayor} gastaste ${pesos(reporte.monto_dia)}.`
-              : "Este mes no hay gastos anotados."}
-          </p>
-          <h2>En qué se fue más</h2>
-          <p>
-            {reporte.categoria_mayor
-              ? `${reporte.categoria_mayor}, ${pesos(reporte.monto_categoria)}.`
-              : "No hay una bolsa que destacar."}
-          </p>
-          {reporte.categorias.length > 0 && (
-            <ul className="ft-reporte-bolsas">
-              {reporte.categorias.map((linea) => (
-                <li key={linea.nombre}>
-                  <span>{linea.nombre}</span>
-                  <strong>{pesos(linea.monto)}</strong>
-                </li>
-              ))}
-            </ul>
-          )}
-          <h2>Para tener en cuenta</h2>
-          <ul>
-            {reporte.consejos.map((frase) => (
-              <li key={frase}>{frase}</li>
-            ))}
-          </ul>
+          <div className="ft-reporte-cuerpo">
+            <div>
+              <h2>El día más alto</h2>
+              <p>
+                {reporte.dia_mayor
+                  ? `El día ${reporte.dia_mayor} gastaste ${pesos(reporte.monto_dia)}.`
+                  : "Este mes no hay gastos anotados."}
+              </p>
+              <h2>En qué se fue más</h2>
+              <p>
+                {reporte.categoria_mayor
+                  ? `${reporte.categoria_mayor}, ${pesos(reporte.monto_categoria)}.`
+                  : "No hay una bolsa que destacar."}
+              </p>
+              {reporte.categorias.length > 0 && (
+                <ul className="ft-reporte-bolsas">
+                  {reporte.categorias.map((linea) => (
+                    <li key={linea.nombre}>
+                      <span>{linea.nombre}</span>
+                      <strong>{pesos(linea.monto)}</strong>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+            <div>
+              <h2>Para tener en cuenta</h2>
+              <ul>
+                {reporte.consejos.map((frase) => (
+                  <li key={frase}>{frase}</li>
+                ))}
+              </ul>
+            </div>
+          </div>
         </article>
       )}
     </Screen>
