@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "@/app/router-compat";
+import { Link, useNavigate } from "@/app/router-compat";
 import { ApiError, api, type Impacto } from "@/app/api";
 import { IconoBolsa } from "@/app/dashboard";
 import { Boton, Campo, CampoDinero, Screen } from "@/app/ui";
@@ -84,6 +84,9 @@ export function Gastar() {
     <Screen conNav clase="ft-gastar">
       <p className="kicker">Un gasto a la vez</p>
       <h1>Anotar un gasto</h1>
+      <p className="detalle">
+        <Link to="/nomi">O díselo a Nomi</Link>
+      </p>
       <div className="ft-gasto-layout">
         <div className="ft-formulario">
       <CampoDinero etiqueta="Monto" value={monto} onChange={setMonto} />

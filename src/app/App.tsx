@@ -7,6 +7,7 @@ import logo from "@/assets/finanstrack-logo.png";
 import { Ajustes } from "./pages/Ajustes";
 import { Empezar } from "./pages/Empezar";
 import { Entrar } from "./pages/Entrar";
+import { Nomi } from "./pages/Nomi";
 import { Gastar } from "./pages/Gastar";
 import { Inicio } from "./pages/Inicio";
 import { Carteras } from "./pages/Carteras";
@@ -92,6 +93,7 @@ export function App() {
       <Routes>
         <Route path="/" element={<Inicio />} />
         <Route path="/gastar" element={<Gastar />} />
+        <Route path="/nomi" element={<Nomi />} />
         <Route path="/movimientos" element={<Movimientos />} />
         <Route path="/plan" element={<Plan />} />
         <Route path="/carteras" element={<Carteras />} />

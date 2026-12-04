@@ -227,7 +227,7 @@ async function refrescar(): Promise<boolean> {
 
 export async function api<T>(path: string, options: RequestInit = {}, reintentar = true): Promise<T> {
   const headers = new Headers(options.headers);
-  if (options.body) headers.set("Content-Type", "application/json");
+  if (options.body && !(options.body instanceof FormData)) headers.set("Content-Type", "application/json");
   const access = localStorage.getItem("ft_access");
   if (access) headers.set("Authorization", `Bearer ${access}`);
 

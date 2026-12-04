@@ -104,6 +104,9 @@ export function Inicio() {
           <Plus size={18} aria-hidden="true" />
           <span>Anotar gasto</span>
         </Link>
+        <Link to="/nomi" className="detalle">
+          Pregúntale a Nomi, también por voz
+        </Link>
       </div>
 
       {error && <p className="error">{error}</p>}
