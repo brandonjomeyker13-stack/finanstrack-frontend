@@ -7,7 +7,7 @@ import { Boton } from "./ui";
 type Paso = { selector: string; titulo: string; texto: string };
 
 const PASOS: Paso[] = [
-  { selector: ".hero", titulo: "Lo que puedes gastar", texto: "Este número te dice cuánto puedes usar hoy sin salirte del plan." },
+  { selector: ".hero", titulo: "Lo que puedes gastar", texto: "Aquí ves lo que queda libre y cuánto puedes gastar hoy." },
   { selector: ".ft-accion, .nav .gastar", titulo: "Anota cada gasto", texto: "Toca aquí cuando gastes. Así el número de hoy se mantiene real." },
   { selector: ".ft-bolsas, .bolsas", titulo: "Tus bolsas", texto: "Tu pago se reparte en partes: comida, cuentas, ahorro…" },
   { selector: '.nav a[href="/movimientos"]', titulo: "Tus gastos", texto: "Aquí ves todo lo que anotaste." },
