@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "@/app/router-compat";
 import { Microphone, PaperPlaneRight, Stop } from "@phosphor-icons/react";
 import { ApiError, api } from "@/app/api";
+import { AvisoMontoBajo, montoMuyBajo } from "@/app/crud";
 import { Boton, Campo, CampoDinero, Screen } from "@/app/ui";
 
 type Propuesta = {
@@ -76,6 +77,7 @@ export function PanelNomi({ onListo }: { onListo?: () => void }) {
   const [grabando, setGrabando] = useState(false);
   const [ocupado, setOcupado] = useState(false);
   const [error, setError] = useState("");
+  const [preguntar, setPreguntar] = useState(false);
 
   useEffect(() => {
     return () => {
@@ -91,6 +93,7 @@ export function PanelNomi({ onListo }: { onListo?: () => void }) {
     setDescripcion(base?.descripcion ?? "");
     setExplicacion("");
     setError("");
+    setPreguntar(false);
   }
 
   async function entender() {
@@ -158,8 +161,13 @@ export function PanelNomi({ onListo }: { onListo?: () => void }) {
     setGrabando(true);
   }
 
-  async function guardar() {
+  async function guardar(forzar = false) {
     if (!propuesta) return;
+    if (!forzar && montoMuyBajo(monto)) {
+      setPreguntar(true);
+      return;
+    }
+    setPreguntar(false);
     setOcupado(true);
     setError("");
     try {
@@ -240,6 +248,9 @@ export function PanelNomi({ onListo }: { onListo?: () => void }) {
                   <span>No cabe en lo que queda. Cuéntalo en una frase</span>
                   <textarea value={explicacion} maxLength={280} onChange={(e) => setExplicacion(e.target.value)} />
                 </label>
+              )}
+              {preguntar && (
+                <AvisoMontoBajo monto={monto} ocupado={ocupado} cancelar={() => setPreguntar(false)} confirmar={() => void guardar(true)} />
               )}
               <Boton onClick={() => void guardar()} disabled={ocupado || monto <= 0 || !descripcion.trim()}>
                 Confirmar y anotar

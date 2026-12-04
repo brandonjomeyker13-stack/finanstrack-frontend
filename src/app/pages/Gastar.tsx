@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate } from "@/app/router-compat";
 import { ApiError, api, type Impacto } from "@/app/api";
 import { IconoBolsa } from "@/app/dashboard";
+import { AvisoMontoBajo, montoMuyBajo } from "@/app/crud";
 import { Boton, Campo, CampoDinero, Screen } from "@/app/ui";
 import { Check, Wallet } from "@phosphor-icons/react";
 import { pesos } from "@/app/format";
@@ -31,6 +32,7 @@ export function Gastar() {
   const [origen, setOrigen] = useState<(typeof ORIGENES)[number][0]>("desconocido");
   const [error, setError] = useState("");
   const [ocupado, setOcupado] = useState(false);
+  const [preguntar, setPreguntar] = useState(false);
 
   useEffect(() => {
     if (monto <= 0) {
@@ -50,12 +52,17 @@ export function Gastar() {
 
   const seSale = impacto?.nivel === "rompe_total";
 
-  async function anotar() {
+  async function anotar(forzar = false) {
     setError("");
     if (monto <= 0 || !descripcion.trim()) {
       setError("Falta el monto o en qué se fue.");
       return;
     }
+    if (!forzar && montoMuyBajo(monto)) {
+      setPreguntar(true);
+      return;
+    }
+    setPreguntar(false);
     if (seSale && !explicacion.trim()) {
       setError("Cuéntame de dónde sale, o bájale al monto.");
       return;
@@ -145,6 +152,7 @@ export function Gastar() {
         </>
       )}
 
+      {preguntar && <AvisoMontoBajo monto={monto} ocupado={ocupado} cancelar={() => setPreguntar(false)} confirmar={() => void anotar(true)} />}
       {error && <p className="error">{error}</p>}
       <Boton onClick={() => void anotar()} disabled={ocupado}>
         <Check size={20} aria-hidden="true" />

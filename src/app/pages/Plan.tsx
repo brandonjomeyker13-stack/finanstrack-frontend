@@ -3,8 +3,10 @@ import { ApiError, api, type Colchon, type Cuenta, type Deuda, type Meta } from 
 import { pesos } from "@/app/format";
 import { Calendario } from "@/app/calendario";
 import { PlanRegistro } from "@/app/plan-registro";
+import { AvisoMontoBajo, montoMuyBajo } from "@/app/crud";
 import { Boton, Campo, CampoDinero, Cargando, Screen } from "@/app/ui";
 import { Bank, CreditCard, PiggyBank, Target } from "@phosphor-icons/react";
+import { RepartoDelPago } from "@/app/reparto";
 
 type Pestaña = "deudas" | "cuentas" | "colchon" | "metas";
 
@@ -45,6 +47,7 @@ export function Plan() {
     <Screen conNav clase="ft-plan">
       <p className="kicker">Para que el pago alcance</p>
       <h1>Plan</h1>
+      <RepartoDelPago />
       <div className="tabs">
         {(
           [
@@ -91,6 +94,7 @@ function Deudas({ deudas, alCambiar }: { deudas: Deuda[]; alCambiar: () => Promi
   const [fecha, setFecha] = useState("");
   const [tasa, setTasa] = useState("");
   const [error, setError] = useState("");
+  const [poco, setPoco] = useState<{ deuda: Deuda; comoCuota: boolean; monto: number } | null>(null);
 
   async function crear() {
     setError("");
@@ -117,7 +121,12 @@ function Deudas({ deudas, alCambiar }: { deudas: Deuda[]; alCambiar: () => Promi
     }
   }
 
-  async function abonar(deuda: Deuda, comoCuota: boolean, monto: number) {
+  async function abonar(deuda: Deuda, comoCuota: boolean, monto: number, forzar = false) {
+    if (!forzar && montoMuyBajo(monto)) {
+      setPoco({ deuda, comoCuota, monto });
+      return;
+    }
+    setPoco(null);
     setError("");
     try {
       await api(`/api/v1/deudas/${deuda.id}/abonar`, {
@@ -166,6 +175,13 @@ function Deudas({ deudas, alCambiar }: { deudas: Deuda[]; alCambiar: () => Promi
           <PlanRegistro tipo="deudas" dato={deuda} alCambiar={alCambiar} />
         </article>
       ))}
+      {poco && (
+        <AvisoMontoBajo
+          monto={poco.monto}
+          cancelar={() => setPoco(null)}
+          confirmar={() => void abonar(poco.deuda, poco.comoCuota, poco.monto, true)}
+        />
+      )}
       {error && <p className="error">{error}</p>}
       {!abierta ? (
         <Boton onClick={() => setAbierta(true)}>Agregar una deuda</Boton>
@@ -209,6 +225,7 @@ function Cuentas({ cuentas, alCambiar }: { cuentas: Cuenta[]; alCambiar: () => P
   const [monto, setMonto] = useState(0);
   const [dia, setDia] = useState<number | null>(5);
   const [error, setError] = useState("");
+  const [poco, setPoco] = useState<Cuenta | null>(null);
 
   async function crear() {
     setError("");
@@ -226,7 +243,12 @@ function Cuentas({ cuentas, alCambiar }: { cuentas: Cuenta[]; alCambiar: () => P
     }
   }
 
-  async function pagar(cuenta: Cuenta) {
+  async function pagar(cuenta: Cuenta, forzar = false) {
+    if (!forzar && montoMuyBajo(cuenta.monto)) {
+      setPoco(cuenta);
+      return;
+    }
+    setPoco(null);
     setError("");
     try {
       await api(`/api/v1/cuentas-fijas/${cuenta.id}/pagar`, {
@@ -262,6 +284,9 @@ function Cuentas({ cuentas, alCambiar }: { cuentas: Cuenta[]; alCambiar: () => P
           <PlanRegistro tipo="cuentas-fijas" dato={cuenta} alCambiar={alCambiar} />
         </article>
       ))}
+      {poco && (
+        <AvisoMontoBajo monto={poco.monto} cancelar={() => setPoco(null)} confirmar={() => void pagar(poco, true)} />
+      )}
       {error && <p className="error">{error}</p>}
       {!abierta ? (
         <Boton onClick={() => setAbierta(true)}>Agregar una cuenta fija</Boton>
@@ -282,9 +307,15 @@ function Cuentas({ cuentas, alCambiar }: { cuentas: Cuenta[]; alCambiar: () => P
 function ColchonVista({ datos, alCambiar }: { datos: Colchon; alCambiar: () => Promise<void> }) {
   const [monto, setMonto] = useState(0);
   const [error, setError] = useState("");
+  const [preguntar, setPreguntar] = useState(false);
 
-  async function aportar() {
+  async function aportar(forzar = false) {
     if (monto <= 0) return;
+    if (!forzar && montoMuyBajo(monto)) {
+      setPreguntar(true);
+      return;
+    }
+    setPreguntar(false);
     setError("");
     try {
       await api("/api/v1/colchon/aportar", { method: "POST", body: JSON.stringify({ monto }) });
@@ -308,6 +339,9 @@ function ColchonVista({ datos, alCambiar }: { datos: Colchon; alCambiar: () => P
           ? `Puedes meter hasta ${pesos(datos.puedes_meter)}. Sale de lo que todavía puedes gastar.`
           : "En este periodo no te queda plata para meter. El porcentaje ya está apartado."}
       </p>
+      {preguntar && (
+        <AvisoMontoBajo monto={monto} cancelar={() => setPreguntar(false)} confirmar={() => void aportar(true)} />
+      )}
       <Boton onClick={() => void aportar()} disabled={monto <= 0 || monto > datos.puedes_meter}>
         Meter al colchón
       </Boton>

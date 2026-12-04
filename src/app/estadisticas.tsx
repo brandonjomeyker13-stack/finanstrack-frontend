@@ -3,8 +3,10 @@ import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxi
 import { Link } from "@/app/router-compat";
 import { api, ApiError, type Gasto } from "./api";
 import { pesos } from "./format";
-import { resumenMes } from "./finance";
+import { resumenMes, resumenPorAnio, resumenPorMes } from "./finance";
 import { Boton, Cargando } from "./ui";
+
+type Vista = "dia" | "mes" | "anio";
 
 type CifrasMes = { ganado: number; gastado: number; diferencia: number };
 
@@ -13,6 +15,7 @@ export function Estadisticas() {
   const [gastos, setGastos] = useState<Gasto[] | null>(null);
   const [cifras, setCifras] = useState<CifrasMes | null>(null);
   const [error, setError] = useState("");
+  const [vista, setVista] = useState<Vista>("dia");
 
   async function cargar() {
     setError("");
@@ -45,7 +48,18 @@ export function Estadisticas() {
   }, [mes]);
 
   const datos = resumenMes(gastos || [], mes);
+  const anio = mes.slice(0, 4);
+  const meses = resumenPorMes(gastos || [], anio || String(new Date().getFullYear()));
+  const anios = resumenPorAnio(gastos || []);
   const quedo = (cifras?.diferencia || 0) >= 0;
+  const grafica =
+    vista === "dia"
+      ? { titulo: "Gastos por día", datos: datos.porDia, clave: "dia", intervalo: 4, nota: (v: string | number) => `Día ${v}` }
+      : vista === "mes"
+        ? { titulo: `Gastos de ${anio}`, datos: meses.porMes, clave: "nombre", intervalo: 0, nota: (v: string | number) => String(v) }
+        : { titulo: "Gastos por año", datos: anios.porAnio, clave: "anio", intervalo: 0, nota: (v: string | number) => String(v) };
+  const vacia =
+    vista === "dia" ? datos.total === 0 : vista === "mes" ? meses.total === 0 : anios.total === 0;
 
   return (
     <section className="ft-estadisticas">
@@ -86,12 +100,12 @@ export function Estadisticas() {
               </p>
             </div>
           )}
-          {datos.total === 0 ? (
-            <p className="vacio">No hay gastos registrados en este mes.</p>
-          ) : (
-            <div className="ft-charts">
-              <div>
-                <h3>Por categoría</h3>
+          <div className="ft-charts">
+            <div>
+              <h3>Por categoría</h3>
+              {datos.total === 0 ? (
+                <p className="vacio">Este mes no hay gastos.</p>
+              ) : (
                 <div className="ft-category-bars">
                   {datos.porCategoria
                     .filter((c) => c.monto > 0)
@@ -107,14 +121,37 @@ export function Estadisticas() {
                       </div>
                     ))}
                 </div>
+              )}
+            </div>
+            <div>
+              <div className="ft-mode-tabs" role="tablist" aria-label="Periodo de la gráfica">
+                {(
+                  [
+                    ["dia", "Por día"],
+                    ["mes", "Por mes"],
+                    ["anio", "Por año"],
+                  ] as const
+                ).map(([id, nombre]) => (
+                  <Boton key={id} variante="suave" seleccionado={vista === id} onClick={() => setVista(id)}>
+                    {nombre}
+                  </Boton>
+                ))}
               </div>
-              <div>
-                <h3>Gastos por día</h3>
-                <div className="ft-day-chart" role="img" aria-label="Gráfica de gastos por día del mes">
+              <h3>{grafica.titulo}</h3>
+              {vacia ? (
+                <p className="vacio">No hay gastos en este periodo.</p>
+              ) : (
+                <div className="ft-day-chart" role="img" aria-label={grafica.titulo}>
                   <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={datos.porDia}>
+                    <BarChart data={grafica.datos}>
                       <CartesianGrid stroke="var(--ft-border)" vertical={false} />
-                      <XAxis dataKey="dia" tick={{ fill: "var(--ft-muted)", fontSize: 11 }} tickLine={false} axisLine={false} interval={4} />
+                      <XAxis
+                        dataKey={grafica.clave}
+                        tick={{ fill: "var(--ft-muted)", fontSize: 11 }}
+                        tickLine={false}
+                        axisLine={false}
+                        interval={grafica.intervalo}
+                      />
                       <YAxis
                         tick={{ fill: "var(--ft-muted)", fontSize: 11 }}
                         tickFormatter={(n) => `${Math.round(Number(n) / 1000)}k`}
@@ -124,7 +161,7 @@ export function Estadisticas() {
                       />
                       <Tooltip
                         formatter={(v) => [pesos(Number(v)), "Gastado"]}
-                        labelFormatter={(v) => `Día ${v}`}
+                        labelFormatter={(v) => grafica.nota(v ?? "")}
                         contentStyle={{ background: "var(--ft-surface)", borderColor: "var(--ft-border)", color: "var(--ft-ink)", borderRadius: 8 }}
                         cursor={{ fill: "var(--ft-soft)" }}
                       />
@@ -132,22 +169,22 @@ export function Estadisticas() {
                     </BarChart>
                   </ResponsiveContainer>
                 </div>
-                <details>
-                  <summary>Ver cifras por día</summary>
-                  <div className="ft-day-list">
-                    {datos.porDia
-                      .filter((d) => d.monto > 0)
-                      .map((d) => (
-                        <p key={d.dia}>
-                          Día {d.dia}
-                          <strong>{pesos(d.monto)}</strong>
-                        </p>
-                      ))}
-                  </div>
-                </details>
-              </div>
+              )}
+              {vista === "dia" && datos.mayorDia.monto > 0 && (
+                <p className="detalle">El día {datos.mayorDia.dia} fue el más alto, {pesos(datos.mayorDia.monto)}.</p>
+              )}
+              {vista === "mes" && meses.mayor && (
+                <p className="detalle">
+                  {meses.mayor.nombre.replace(/^./, (letra) => letra.toUpperCase())} fue el más alto, {pesos(meses.mayor.monto)}. En el año, {pesos(meses.total)}.
+                </p>
+              )}
+              {vista === "anio" && anios.mayor && (
+                <p className="detalle">
+                  {anios.mayor.anio} fue el más alto, {pesos(anios.mayor.monto)}. En total, {pesos(anios.total)}.
+                </p>
+              )}
             </div>
-          )}
+          </div>
         </>
       )}
     </section>

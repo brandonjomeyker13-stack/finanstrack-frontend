@@ -1236,6 +1236,7 @@ h1 { letter-spacing: -0.035em; }
 .ft-charts { display: grid; gap: 32px; }
 .ft-charts > div { min-width: 0; }
 .ft-charts h3 { font-size: 13px; margin-bottom: 20px; font-weight: 600; }
+.ft-estadisticas .ft-mode-tabs { margin: 0 0 14px; }
 .ft-category-bars { display: grid; gap: 18px; }
 .ft-category-bars .row { font-size: 12px; }
 .ft-category-bars progress { display: block; width: 100%; height: 8px; border: 0; border-radius: 4px; overflow: hidden; accent-color: currentColor; margin: 8px 0 4px; }
