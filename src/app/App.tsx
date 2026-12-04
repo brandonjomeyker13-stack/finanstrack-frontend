@@ -13,6 +13,7 @@ import { Inicio } from "./pages/Inicio";
 import { Carteras } from "./pages/Carteras";
 import { Movimientos } from "./pages/Movimientos";
 import { Plan } from "./pages/Plan";
+import { Reporte } from "./pages/Reporte";
 import { Registro } from "./pages/Registro";
 import { Tutorial } from "./tutorial";
 import { Boton, Nav } from "./ui";
@@ -98,6 +99,7 @@ export function App() {
         <Route path="/plan" element={<Plan />} />
         <Route path="/carteras" element={<Carteras />} />
         <Route path="/ajustes" element={<Ajustes />} />
+        <Route path="/reporte" element={<Reporte />} />
         <Route path="/empezar" element={<Empezar />} />
         <Route path="/entrar" element={<Entrar />} />
         <Route path="/registro" element={<Registro />} />
