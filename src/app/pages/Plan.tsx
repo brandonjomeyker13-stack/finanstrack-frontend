@@ -47,8 +47,8 @@ export function Plan() {
     <Screen conNav clase="ft-plan">
       <p className="kicker">Para que el pago alcance</p>
       <h1>Plan</h1>
-      <RepartoDelPago />
-      <div className="tabs">
+      <RepartoDelPago>
+      <div className="tabs ft-plan-anotar">
         {(
           [
             ["deudas", "Deudas", CreditCard],
@@ -80,6 +80,7 @@ export function Plan() {
           {pestaña === "metas" && <Metas metas={metas} alCambiar={cargar} />}
         </>
       )}
+      </RepartoDelPago>
     </Screen>
   );
 }

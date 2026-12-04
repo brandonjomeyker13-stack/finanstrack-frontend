@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "@/app/router-compat";
 import { ArrowRight, PiggyBank } from "@phosphor-icons/react";
 import { api, type Bolsa, type Informe, type Presupuesto } from "@/app/api";
@@ -20,7 +20,7 @@ function conColchon(foto: Presupuesto): Bolsa[] {
   ];
 }
 
-export function RepartoDelPago() {
+export function RepartoDelPago({ children }: { children?: ReactNode }) {
   const [foto, setFoto] = useState<Presupuesto | null>(null);
   const [informe, setInforme] = useState<Informe | null>(null);
 
@@ -40,7 +40,7 @@ export function RepartoDelPago() {
     };
   }, []);
 
-  if (!foto || foto.bolsas.length === 0) return null;
+  if (!foto || foto.bolsas.length === 0) return <>{children}</>;
 
   return (
     <section className="ft-bloque">
@@ -77,6 +77,7 @@ export function RepartoDelPago() {
           })}
         </div>
       </div>
+      {children}
       <div className="paneles">
         {(foto.reservas.cuotas > 0 || foto.reservas.cuentas > 0) && (
           <section className="ft-panel">

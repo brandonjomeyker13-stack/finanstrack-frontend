@@ -1094,8 +1094,9 @@ h1 { letter-spacing: -0.035em; }
 .ft-impacto-numero { display: block; font-size: 32px; font-variant-numeric: tabular-nums; margin: 20px 0 8px; }
 .con-menu .ft-gastar > .btn { margin-top: 24px; width: 100%; }
 .con-menu .tabs { display: grid; grid-template-columns: repeat(auto-fit, minmax(4.4rem, 1fr)); border-bottom: 1px solid var(--line); padding-bottom: 12px; margin: 0 0 28px; gap: 6px; }
+.con-menu .tabs.ft-plan-anotar { margin-top: 28px; }
 .con-menu .tabs .ft-tab { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 12px 8px; margin: 0; min-width: 0; width: 100%; border: 1px solid transparent; font-size: 13px; border-radius: 8px; background: transparent; color: var(--muted); }
-.con-menu .ft-plan > .grupo { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
+.con-menu .ft-plan .grupo { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
 .con-menu .ft-plan .card { margin: 0; padding: 22px; box-shadow: none !important; }
 .con-menu .ft-plan .card > .btn { width: 100%; }
 .con-menu .ft-plan .grupo > .btn { justify-self: start; margin: 8px 0; grid-column: 1 / -1; }
@@ -1128,7 +1129,7 @@ h1 { letter-spacing: -0.035em; }
   .ft-impacto { border-top: none; border-left: 1px solid var(--line); padding: 20px 0 20px 28px; }
   .con-menu .ft-gastar > .btn { width: auto; min-width: 180px; }
   .con-menu .ft-ajustes-layout { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px; }
-  .con-menu .ft-plan > .grupo { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+  .con-menu .ft-plan .grupo { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
   .con-menu .ft-plan .grupo > :is(.vacio, .error, .hero) { grid-column: 1 / -1; }
 }
 @media (min-width: 960px) {
@@ -1290,8 +1291,8 @@ h1 { letter-spacing: -0.035em; }
   .ft-charts { grid-template-columns: minmax(0,1fr) minmax(0,1.7fr); }
 }
 @media (min-width: 1280px) {
-  .ft-ledger-layout { grid-template-columns: minmax(0,1fr) minmax(0,1.3fr); gap: 36px; }
-  .con-menu .ft-plan > .grupo { grid-template-columns: repeat(3,minmax(0,1fr)); }
+  .ft-ledger-layout { grid-template-columns: minmax(260px, 340px) minmax(0, 1fr); gap: 28px; }
+  .con-menu .ft-plan .grupo { grid-template-columns: repeat(3,minmax(0,1fr)); }
 }
 @media (min-width: 1600px) {
   .app-frame.con-menu .screen { padding: 40px 48px 56px; }
