@@ -232,15 +232,7 @@ export function PanelNomi({ onListo }: { onListo?: () => void }) {
           aria-label="Dile algo a Nomi"
           onChange={(e) => setTexto(e.target.value)}
         />
-        <Boton
-          variante="suave"
-          clase="ft-icon-button"
-          onClick={() => void hablar()}
-          disabled={ocupado && !grabando}
-          titulo={grabando ? "Parar" : "Hablarle a Nomi"}
-        >
-          {grabando ? <Stop size={20} aria-hidden="true" /> : <Microphone size={20} aria-hidden="true" />}
-        </Boton>
+        
         <Boton type="submit" clase="ft-icon-button" disabled={ocupado || grabando || texto.trim().length < 2} titulo="Enviar">
           <PaperPlaneRight size={20} aria-hidden="true" />
         </Boton>
