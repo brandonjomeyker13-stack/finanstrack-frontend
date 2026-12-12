@@ -12,6 +12,7 @@ type Propuesta = {
   frase: string;
   se_puede_guardar: boolean;
   nivel: string | null;
+  confirmar_ingreso_id?: string | null;
   gasto: { monto: number; descripcion: string; categoria: string; fecha: string | null } | null;
   ingreso: { monto: number; descripcion: string; fecha: string | null; confirmado: boolean } | null;
   movimiento: {

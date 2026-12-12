@@ -163,6 +163,15 @@ export function Inicio() {
           </div>
         </section>
       )}
+      {foto?.pago_fijo && !foto.pago_fijo.confirmado && !espera && foto.ciclo.frecuencia !== "por_dias" && (
+        <section className="aviso">
+          <strong>{foto.pago_fijo.nombre} por recibir</strong>
+          <p>{pesos(foto.pago_fijo.monto)} · {fechaCorta(foto.pago_fijo.fecha)}</p>
+          <Boton onClick={() => void confirmar()} disabled={ocupado}>
+            {ocupado ? "Anotando…" : "Ya me llegó"}
+          </Boton>
+        </section>
+      )}      
       {foto && foto.frase && !espera && foto.estado !== "en_orden" && (
         <div className={mal ? "aviso malo" : "aviso"}>
           <strong>{foto.estado === "ajustado" ? "Hubo que achicar" : "Ojo"}</strong>
