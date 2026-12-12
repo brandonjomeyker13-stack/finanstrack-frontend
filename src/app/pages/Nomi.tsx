@@ -194,6 +194,12 @@ export function PanelNomi({ onListo }: { onListo?: () => void }) {
             origen: propuesta.nivel === "rompe_total" ? "desconocido" : null,
           }),
         });
+      } else if (propuesta.ingreso && propuesta.confirmar_ingreso_id) {
+        // Es el sueldo del periodo: se confirma el pago esperado, no se crea otro ingreso.
+        await api(`/api/v1/ingresos/${propuesta.confirmar_ingreso_id}/confirmar`, {
+          method: "POST",
+          body: JSON.stringify({ monto }),
+        });
       } else if (propuesta.ingreso) {
         await api("/api/v1/ingresos", {
           method: "POST",

@@ -5,6 +5,7 @@ import { ApiError, api, type Informe, type Presupuesto } from "@/app/api";
 import { fechaCorta, pesos } from "@/app/format";
 import { Boton, Cargando, Screen } from "@/app/ui";
 import { PanelNomi } from "@/app/pages/Nomi";
+import { TarjetaSueldo } from "@/app/sueldo";
 
 const FRECUENCIA: Record<string, string> = {
   mensual: "cada mes",
@@ -24,7 +25,6 @@ export function Inicio() {
   const [foto, setFoto] = useState<Presupuesto | null>(null);
   const [informe, setInforme] = useState<Informe | null>(null);
   const [error, setError] = useState("");
-  const [ocupado, setOcupado] = useState(false);
 
   async function cargar() {
     setError("");
@@ -43,22 +43,6 @@ export function Inicio() {
   useEffect(() => {
     void cargar();
   }, []);
-
-  async function confirmar() {
-    if (!foto?.pago_fijo) return;
-    setOcupado(true);
-    try {
-      await api(`/api/v1/ingresos/${foto.pago_fijo.id}/confirmar`, {
-        method: "POST",
-        body: JSON.stringify({}),
-      });
-      await cargar();
-    } catch (err) {
-      setError(err instanceof ApiError ? err.message : "No pude confirmar el pago.");
-    } finally {
-      setOcupado(false);
-    }
-  }
 
   if (!foto && !error) {
     return (
@@ -122,11 +106,6 @@ export function Inicio() {
           <p className="numero">{pesos(foto.pago_fijo?.monto || foto.monto_pago)}</p>
           <p className="sub">{foto.frase}</p>
           <p className="sub">Te sobra en total {pesos(foto.disponible_para_gastar)}.</p>
-          {foto.pago_fijo && (
-            <Boton onClick={() => void confirmar()} disabled={ocupado}>
-              {ocupado ? "Anotando…" : "Ya me llegó"}
-            </Boton>
-          )}
         </section>
       )}
 
@@ -163,15 +142,7 @@ export function Inicio() {
           </div>
         </section>
       )}
-      {foto?.pago_fijo && !foto.pago_fijo.confirmado && !espera && foto.ciclo.frecuencia !== "por_dias" && (
-        <section className="aviso">
-          <strong>{foto.pago_fijo.nombre} por recibir</strong>
-          <p>{pesos(foto.pago_fijo.monto)} · {fechaCorta(foto.pago_fijo.fecha)}</p>
-          <Boton onClick={() => void confirmar()} disabled={ocupado}>
-            {ocupado ? "Anotando…" : "Ya me llegó"}
-          </Boton>
-        </section>
-      )}      
+      {foto && <TarjetaSueldo foto={foto} alCambiar={cargar} />}
       {foto && foto.frase && !espera && foto.estado !== "en_orden" && (
         <div className={mal ? "aviso malo" : "aviso"}>
           <strong>{foto.estado === "ajustado" ? "Hubo que achicar" : "Ojo"}</strong>

@@ -45,7 +45,7 @@ export type Presupuesto = {
   colchon: { saldo: number; aporte_del_ciclo: number; porcentaje: number };
   reservas: { cuotas: number; cuentas: number; cuotas_pagadas: number; cuentas_pagadas: number };
   ajustes: { bolsa: string; nombre: string; monto: number; motivo: string }[];
-  pago_fijo: { id: string; monto: number; fecha: string; confirmado: boolean; nombre: string } | null;
+  pago_fijo: { id: string; monto: number; fecha: string; confirmado: boolean; nombre: string; es_el_dia: boolean } | null;
 };
 
 export type Recordatorio = {
